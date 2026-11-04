@@ -1,90 +1,51 @@
 @import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
-:root {
-  color-scheme: light;
-  --page: #faf7f2;
-  --surface: #ffffff;
-  --before: #efe9df;
-  --ink: #16130f;
-  --muted: #5c564d;
-  --line: #16130f;
-  --hair: rgba(22, 19, 15, 0.14);
-  --accent: #1f3fd1;
-  --on-accent: #ffffff;
-  --mark: rgba(31, 63, 209, 0.16);
+
+/* 1) قيم الألوان الفعلية لكل ثيم */
+:root,
+[data-theme="dark"] {
+  --bg-main: #0a0d1a;
+  --bg-card: #141829;
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+  --border-main: #1f2540;
 }
 
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --page: #14120f;
-  --surface: #1d1a16;
-  --before: #221f1a;
-  --ink: #f3eee4;
-  --muted: #a8a194;
-  --line: #4a443a;
-  --hair: rgba(243, 238, 228, 0.12);
-  --accent: #8ea2ff;
-  --on-accent: #14120f;
-  --mark: rgba(142, 162, 255, 0.32);
+[data-theme="light"] {
+  --bg-main: #ffffff;
+  --bg-card: #f8fafc;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --border-main: #e2e8f0;
 }
 
+/* 2) تعريف الألوان لـ Tailwind (بتتحول لكلاسات) */
 @theme inline {
-  --color-page: var(--page);
-  --color-surface: var(--surface);
-  --color-before: var(--before);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-hair: var(--hair);
-  --color-accent: var(--accent);
-  --color-on-accent: var(--on-accent);
+  --color-main: var(--bg-main);
+  --color-card: var(--bg-card);
+  --color-content: var(--text-main);
+  --color-muted: var(--text-muted);
+  --color-line: var(--border-main);
 
-  --font-heading: "Instrument Serif", serif;
+  /* ألوان ثابتة مبتتغيرش مع الثيم */
+  --color-primary: #8b5cf6;
+  --color-accent: #22d3ee;
+
   --font-sans: "Inter", sans-serif;
+  --font-serif: "Instrument Serif", serif;
   --font-mono: "JetBrains Mono", monospace;
-}
-html {
-  scroll-behavior: smooth;
+  
+  /* ...الباقي زي ما هو... */
+
+  --color-primary: #8b5cf6;
+  --color-accent: #22d3ee;
+  --color-highlight: #312e81;   /* خلفية كلمة story */
+  --color-indigo-soft: #818cf8; /* رقم 01 */
+
 }
 
 body {
-  margin: 0;
-  background-color: var(--page);
-  color: var(--ink);
-  font-family: "Inter", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  transition: background-color 0.3s ease, color 0.3s ease;
-}
-
-button,
-a,
-input {
-  -webkit-tap-highlight-color: transparent;
-}
-.mark {
-  background-image: linear-gradient(
-    transparent 58%,
-    var(--mark) 58%,
-    var(--mark) 92%,
-    transparent 92%
-  );
-  padding: 0 0.08em;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-sans);
 }
