@@ -2,6 +2,7 @@ import AuthLayout from "./AuthLayout";
 import RegHero from "./RegHero";
 import RegForm from "./RegForm";
 
+
 export default function Reg() {
   return (
     <AuthLayout

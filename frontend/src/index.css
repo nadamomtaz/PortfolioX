@@ -21,6 +21,7 @@
 
 /* 2) تعريف الألوان لـ Tailwind (بتتحول لكلاسات) */
 @theme inline {
+  --color-warning: #f59e0b;
   --color-main: var(--bg-main);
   --color-card: var(--bg-card);
   --color-content: var(--text-main);
@@ -43,7 +44,18 @@
   --color-indigo-soft: #818cf8; /* رقم 01 */
 
 }
+html,
+body {
+  overflow-x: hidden;
+}
 
+body,
+button,
+input,
+textarea,
+select {
+  font-family: var(--font-serif);
+}
 body {
   background-color: var(--bg-main);
   color: var(--text-main);

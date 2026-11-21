@@ -1,16 +1,20 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SocialButtons from "./SocialButtons";
 import OrDivider from "./OrDivider";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 
 export default function LogForm() {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     // TODO: login API
+    localStorage.setItem("pending_email", "nada@example.com");
+    localStorage.removeItem("otp_resend_at");
+    navigate("/verify-email");
   };
 
   return (

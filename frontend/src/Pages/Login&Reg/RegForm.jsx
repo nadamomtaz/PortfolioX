@@ -1,12 +1,18 @@
+import { useNavigate } from "react-router-dom";
 import SocialButtons from "./SocialButtons";
 import OrDivider from "./OrDivider";
 import FormField from "./FormField";
 import SubmitButton from "./SubmitButton";
 
 export default function RegForm() {
+  const navigate = useNavigate();
+
   const handleSubmit = (e) => {
     e.preventDefault();
     // TODO: register API
+    localStorage.setItem("pending_email", "nada@example.com");
+    localStorage.removeItem("otp_resend_at");
+    navigate("/verify-email");
   };
 
   return (

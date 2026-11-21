@@ -26,6 +26,7 @@ export default function Dashboard() {
   };
 
   return (
+    <div className="flex h-screen flex-col bg-main font-serif text-content">
     <div className="relative min-h-screen bg-main text-content">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-primary/10 to-transparent" />
 
@@ -50,6 +51,7 @@ export default function Dashboard() {
           <RecentActivity items={data.activity} system={data.system} />
         </section>
       </main>
+    </div>
     </div>
   );
 }

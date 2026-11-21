@@ -12,7 +12,7 @@ const linkClass = ({ isActive }) =>
     isActive ? "bg-content/10 text-content" : "text-muted hover:text-content"
   }`;
 
-export default function DashboardNavbar({ user, credits, onDownload, onPublish, onProfileClick }) {
+export default function DashboardNavbar({ user, credits, onDownload, onPublish, onProfileClick, fluid = false })  {
   const initials = user.name
     .split(" ")
     .map((w) => w[0])
@@ -22,7 +22,7 @@ export default function DashboardNavbar({ user, credits, onDownload, onPublish, 
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-main/80 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
+      <div className={`mx-auto flex items-center gap-4 px-6 py-3 ${fluid ? "" : "max-w-7xl"}`}>
         {/* اللوجو + اللينكات */}
         <Link to="/dashboard" className="font-serif text-xl font-semibold">
           Portfolio<span className="text-primary">X</span>
