@@ -12,13 +12,20 @@ const linkClass = ({ isActive }) =>
     isActive ? "bg-content/10 text-content" : "text-muted hover:text-content"
   }`;
 
-export default function DashboardNavbar({ user, credits, onDownload, onPublish, onProfileClick, fluid = false })  {
-  const initials = user.name
-    .split(" ")
+export default function DashboardNavbar({ user, credits, onDownload, onPublish, onProfileClick, fluid = false }) {
+  const displayName = user?.name || user?.fullName || "User";
+  const displayHandle =
+    user?.handle ||
+    (user?.email ? user.email.split("@")[0] : displayName.toLowerCase().replace(/\s+/g, "-"));
+
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
     .map((w) => w[0])
+    .filter(Boolean)
     .join("")
     .slice(0, 2)
-    .toUpperCase();
+    .toUpperCase() || "U";
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-main/80 backdrop-blur">
@@ -41,8 +48,8 @@ export default function DashboardNavbar({ user, credits, onDownload, onPublish, 
         <div className="ml-auto flex items-center gap-3">
           <div className="hidden items-center gap-2 rounded-full border border-line bg-card px-4 py-2 text-xs lg:flex">
             <UserCircleIcon className="text-accent" />
-            <span className="whitespace-nowrap">{user.name}</span>
-            <span className="whitespace-nowrap text-muted">@{user.handle}</span>
+            <span className="whitespace-nowrap">{displayName}</span>
+            <span className="whitespace-nowrap text-muted">@{displayHandle}</span>
           </div>
 
           <div className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line bg-card px-4 py-2 font-mono text-xs font-semibold sm:flex">
@@ -72,8 +79,8 @@ export default function DashboardNavbar({ user, credits, onDownload, onPublish, 
             className="flex items-center gap-1.5 text-muted transition hover:text-content"
             aria-label="Account menu"
           >
-            {user.avatar ? (
-              <img src={user.avatar} alt={user.name} className="h-9 w-9 rounded-full object-cover" />
+            {user?.avatar ? (
+              <img src={user.avatar} alt={displayName} className="h-9 w-9 rounded-full object-cover" />
             ) : (
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary/20 text-xs font-semibold text-primary">
                 {initials}

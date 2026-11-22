@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CodeIcon, GripIcon, InfoIcon, PlusIcon, SaveIcon, TrashIcon, XIcon } from "./builderIcons";
 
 const inputCls =
@@ -184,6 +184,19 @@ function ContactEditor({ contact, onChange }) {
 export default function StructurePanel({
   tabs, activeTab, onTabChange, profile, onProfileChange, autoSync, onAutoSyncChange, onExport, onSave,
 }) {
+  const [justSaved, setJustSaved] = useState(false);
+
+  useEffect(() => {
+    if (!justSaved) return;
+    const t = setTimeout(() => setJustSaved(false), 1800);
+    return () => clearTimeout(t);
+  }, [justSaved]);
+
+  const handleSaveClick = () => {
+    onSave?.();
+    setJustSaved(true);
+  };
+
   const key = activeTab.toLowerCase();
   const filled = tabs.filter((t) => {
     const v = profile[t.toLowerCase()];
@@ -241,9 +254,9 @@ export default function StructurePanel({
           className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-sm transition hover:border-primary">
           <CodeIcon size={16} /> Export JSON
         </button>
-        <button type="button" onClick={onSave}
-          className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-slate-900 transition hover:brightness-110">
-          <SaveIcon size={16} /> Save State
+        <button type="button" onClick={handleSaveClick}
+          className="flex flex-[1.4] items-center justify-center gap-2 rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-slate-900 transition hover:brightness-110 active:scale-[0.99]">
+          <SaveIcon size={16} /> {justSaved ? "Saved!" : "Save State"}
         </button>
       </div>
     </aside>

@@ -3,7 +3,7 @@ import Home from "./pages/Homes/Home";
 import Log from "./pages/Login&Reg/log";
 import Reg from "./pages/Login&Reg/reg";
 import VerifyEmail from "./pages/VerifyEmail";
-import Dashboard from "./pages/Dashboard page/Dashboard";
+import Dashboard from "./Pages/Dashboard page/Dashboard";
 import PortfolioBuilder from "./pages/Portfolio Builder page/PortfolioBuilder";
 import GitHubCoachPage from "./pages/GitHubCoachpage/GitHubCoachPage";
 import GitHubCoach from "./Pages/GitHubCoach/GitHubCoach";

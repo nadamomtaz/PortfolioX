@@ -1,53 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-
-const buildDoc = (code) => {
-  const clean = code
-    .replace(/^\s*import[^;]+;?\s*$/gm, "") // نشيل أي imports
-    .replace(/export\s+default\s+function\s+App/, "function App")
-    .replace(/export\s+default\s+App\s*;?/, "")
-    .replace(/<\/script/gi, "<\\/script");
-
-  return `<!doctype html>
-<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<style>body{margin:0;background:#fff}</style></head>
-<body><div id="root"></div>
-<script>
-  const send = (m) => parent.postMessage(m, "*");
-  window.onerror = (msg) => send({ type: "canvas-error", message: String(msg) });
-</script>
-<script type="text/babel" data-presets="react">
-const { useState, useEffect, useRef, useMemo } = React;
-${clean}
-try {
-  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
-  new ResizeObserver(() =>
-    send({ type: "canvas-height", height: document.documentElement.scrollHeight })
-  ).observe(document.body);
-} catch (e) { send({ type: "canvas-error", message: String(e) }); }
-</script></body></html>`;
-};
-
 export default function LiveCanvas({ code, zoom, device }) {
-  const frameRef = useRef(null);
-  const [height, setHeight] = useState(800);
-  const [error, setError] = useState("");
-  const doc = useMemo(() => (code ? buildDoc(code) : ""), [code]);
-
-  useEffect(() => {
-    setError("");
-    const onMessage = (e) => {
-      if (e.source !== frameRef.current?.contentWindow) return;
-      if (e.data?.type === "canvas-height") setHeight(e.data.height);
-      if (e.data?.type === "canvas-error") setError(e.data.message);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [doc]);
-
   if (!code) {
     return (
       <div className="mx-auto mt-24 max-w-sm text-center text-muted">
@@ -56,25 +7,36 @@ export default function LiveCanvas({ code, zoom, device }) {
     );
   }
 
+  const skillsMatch = String(code).match(/const\s+skills\s*=\s*(\[[\s\S]*?\]);/);
+  let skills = ["C#", ".NET 8", "PostgreSQL", "Docker", "Redis"];
+  if (skillsMatch) {
+    try {
+      skills = JSON.parse(skillsMatch[1].replace(/'/g, '"'));
+    } catch {
+      // keep default skills
+    }
+  }
+
   return (
     <div
       style={{ transform: `scale(${zoom / 100})`, transformOrigin: "top center" }}
       className={`mx-auto transition-all ${device === "mobile" ? "w-[390px]" : "w-full max-w-5xl"}`}
     >
-      {error && (
-        <div className="mb-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-400">
-          Canvas error: {error}
+      <div className="overflow-hidden rounded-3xl bg-white px-10 py-12 font-serif text-slate-900 shadow-2xl shadow-black/40">
+        <p className="font-mono text-sm uppercase tracking-widest text-violet-600">
+          Software Engineer
+        </p>
+        <h1 className="mt-6 text-5xl leading-tight">
+          Hi, I'm <span className="font-semibold text-violet-600">Omar Hassan</span> — backend
+          developer building <em className="text-violet-600">reliable APIs</em>.
+        </h1>
+        <div className="mt-8 flex flex-wrap gap-3">
+          {skills.map((s) => (
+            <span key={s} className="rounded-lg bg-slate-100 px-4 py-2 text-sm">
+              {s}
+            </span>
+          ))}
         </div>
-      )}
-      <div className="overflow-hidden rounded-3xl shadow-2xl shadow-black/40">
-        <iframe
-          ref={frameRef}
-          title="Portfolio canvas"
-          srcDoc={doc}
-          sandbox="allow-scripts"
-          className="block w-full bg-white"
-          style={{ height }}
-        />
       </div>
     </div>
   );

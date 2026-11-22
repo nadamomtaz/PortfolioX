@@ -124,6 +124,7 @@ export default function PortfolioBuilder() {
           onZoomChange={setZoom}
           device={device}
           code={canvasCode}
+          skills={profile.skills}
         />
 
         <StructurePanel
