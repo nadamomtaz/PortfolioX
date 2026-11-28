@@ -3,16 +3,15 @@ const format = (s) =>
 
 export default function ResendTimer({ seconds, onResend }) {
   return (
-    <p className="text-sm text-muted">
-      Didn't receive the code?{" "}
+    <p className="flex items-center justify-center gap-2 text-xs text-muted">
+      <span>Didn't receive the code?</span>
       <button
         type="button"
         disabled={seconds > 0}
         onClick={onResend}
-        className="font-medium text-accent disabled:cursor-not-allowed disabled:text-muted"
+        className="rounded-md border border-line bg-main px-2.5 py-1 font-mono text-[11px] font-medium text-accent transition hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-80"
       >
-        Resend
-        {seconds > 0 && <span className="font-mono"> in {format(seconds)}</span>}
+        {seconds > 0 ? `Resend in ${format(seconds)}` : "Resend code"}
       </button>
     </p>
   );

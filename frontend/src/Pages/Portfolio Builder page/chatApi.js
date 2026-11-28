@@ -1,22 +1,6 @@
-const USE_MOCK = true; // خليها false لما الباك يجهز
+const USE_MOCK = true; 
 const API_URL = "/api/chat";
 
-/**
- * Request (multipart/form-data):
- *   text     : نص الرسالة
- *   context  : JSON string => { profile }   (بيانات البورتفوليو الحالية)
- *   links    : JSON string => ["https://..."]
- *   files    : الصور والملفات. ملفات الفولدر بتتبعت باسم مسارها النسبي (مثلاً my-folder/src/a.js)
- *
- * Response (JSON):
- *   {
- *     reply: "نص رد الـ AI",
- *     applied?: "Applied to Canvas: Hero + Badges",
- *     followUp?: "سؤال متابعة",
- *     canvasCode?: "كود React للصفحة (string)",
- *     profilePatch?: { skills: [...], projects: [...] }   // اختياري
- *   }
- */
 export async function sendChatMessage({ text, attachments, profile, signal }) {
   if (USE_MOCK) {
     await new Promise((r) => setTimeout(r, 1400));

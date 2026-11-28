@@ -24,7 +24,7 @@ export default function AttachMenu({ onAdd }) {
   }, []);
 
   const finish = (e) => {
-    e.target.value = ""; // عشان يقدر يختار نفس الملف تاني
+    e.target.value = ""; 
     setOpen(false);
   };
 

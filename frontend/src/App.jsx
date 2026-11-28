@@ -2,10 +2,10 @@ import { Routes, Route } from "react-router-dom";
 import Home from "./pages/Homes/Home";
 import Log from "./pages/Login&Reg/log";
 import Reg from "./pages/Login&Reg/reg";
-import VerifyEmail from "./pages/VerifyEmail";
+import VerifyEmail from "./Pages/VerifyEmail";
 import Dashboard from "./Pages/Dashboard page/Dashboard";
-import PortfolioBuilder from "./pages/Portfolio Builder page/PortfolioBuilder";
-import GitHubCoachPage from "./pages/GitHubCoachpage/GitHubCoachPage";
+import PortfolioBuilder from "./Pages/Portfolio Builder page/PortfolioBuilder";
+import GitHubCoachPage from "./Pages/GitHubCoachpage/GitHubCoachPage";
 import GitHubCoach from "./Pages/GitHubCoach/GitHubCoach";
 
 

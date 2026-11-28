@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getRepos, startReview } from "./githubCoachApi";
+import { getRepos, SAMPLE_REPOS, startReview } from "./githubCoachApi";
 
-// غيّر المسار ده لو صفحة النتيجة عندك مختلفة
 const REVIEW_ROUTE = "/github-coach";
+
 export default function useGitHubCoach() {
   const navigate = useNavigate();
 
@@ -16,14 +16,18 @@ export default function useGitHubCoach() {
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [isSample, setIsSample] = useState(false);
 
-  const applyResult = (data) => {
-    setRepos(data.repos);
-    setSelected(new Set(data.repos.filter((r) => r.selectedByDefault).map((r) => r.id)));
+  const applyResult = useCallback((data) => {
+    const list = Array.isArray(data?.repos) ? data.repos : [];
+    setRepos(list);
+    setSelected(
+      new Set(list.filter((r) => r.selectedByDefault).map((r) => r.id))
+    );
+    setIsSample(Boolean(data?.isSample));
     setLoaded(true);
-  };
+  }, []);
 
-  // لما المود يتغير: connected بيحمّل لوحده، link بيفضّي لحد ما يدوس Load
   useEffect(() => {
     let cancelled = false;
     setError("");
@@ -39,7 +43,7 @@ export default function useGitHubCoach() {
     getRepos({ source: "connected" })
       .then((data) => {
         if (cancelled) return;
-        setConnectedHandle(data.handle);
+        setConnectedHandle(data?.handle || "");
         applyResult(data);
       })
       .catch((e) => !cancelled && setError(e.message))
@@ -48,60 +52,85 @@ export default function useGitHubCoach() {
     return () => {
       cancelled = true;
     };
-  }, [mode]);
+  }, [mode, applyResult]);
 
   const loadFromLink = useCallback(async () => {
     if (!url.trim()) return;
     setError("");
     setLoading(true);
     try {
-      applyResult(await getRepos({ source: "link", githubUrl: url.trim() }));
+      const result = await getRepos({ source: "link", githubUrl: url.trim() });
+      applyResult(result);
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, [url]);
+  }, [url, applyResult]);
 
-  const toggleRepo = (id) =>
+  const toggleRepo = useCallback((id) => {
     setSelected((prev) => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
+  }, []);
 
-const submit = async () => {
-  setError("");
-  setSubmitting(true);
+  const selectBestMatches = useCallback(() => {
+    const best = repos.slice(0, 3).map((r) => r.id);
+    setSelected(new Set(best));
+  }, [repos]);
 
-  try {
-    const { reviewId } = await startReview({
-      source: mode,
-      githubUrl: mode === "link" ? url.trim() : null,
-      includeProfile: true,
-      repoIds: [...selected],
+  const loadSampleData = useCallback(() => {
+    applyResult({
+      handle: connectedHandle || "sample-user",
+      repos: SAMPLE_REPOS,
+      isSample: true,
     });
+  }, [applyResult, connectedHandle]);
 
-    if (!reviewId) {
-      throw new Error("Review ID was not returned from the server.");
+  const submit = useCallback(async () => {
+    setError("");
+    setSubmitting(true);
+    try {
+      const { reviewId } = await startReview({
+        source: mode,
+        githubUrl: mode === "link" ? url.trim() : null,
+        includeProfile: true,
+        repoIds: [...selected],
+      });
+
+      if (!reviewId) {
+        throw new Error("Review ID was not returned from the server.");
+      }
+
+      navigate(`${REVIEW_ROUTE}/${reviewId}`, {
+        state: { reviewId },
+      });
+    } catch (e) {
+      setError(e.message);
+      setSubmitting(false);
     }
-
-    navigate(`${REVIEW_ROUTE}/${reviewId}`, {
-      state: { reviewId },
-    });
-
-  } catch (e) {
-    setError(e.message);
-    setSubmitting(false);
-  }
-};
+  }, [mode, url, selected, navigate]);
 
   return {
-    mode, setMode, url, setUrl, connectedHandle,
-    repos, selected, toggleRepo,
-    loaded, loading, submitting, error,
-    loadFromLink, submit,
-    // step 1 = اختيار المصدر، step 2 = اختيار الريبوهات
+    mode,
+    setMode,
+    url,
+    setUrl,
+    connectedHandle,
+    repos,
+    selected,
+    toggleRepo,
+    selectBestMatches,
+    loadSampleData,
+    loaded,
+    loading,
+    submitting,
+    error,
+    isSample,
+    loadFromLink,
+    submit,
     step: loaded ? 2 : 1,
   };
 }

@@ -12,7 +12,7 @@ const timeNow = () => new Date().toLocaleTimeString([], { hour: "numeric", minut
 
 export default function PortfolioBuilder() {
   const [data] = useState(mockBuilder);
-  const [dash] = useState(mockDashboard); // user + credits للناف بار
+  const [dash] = useState(mockDashboard);
 
   const [messages, setMessages] = useState(data.chat);
   const [pending, setPending] = useState(false);
@@ -24,8 +24,6 @@ export default function PortfolioBuilder() {
   const [zoom, setZoom] = useState(100);
   const [autoSync, setAutoSync] = useState(true);
   const [saved, setSaved] = useState(true);
-
-  // ---------- Chat ----------
   const runRequest = async (userMsg) => {
     setPending(true);
     try {
@@ -67,7 +65,6 @@ export default function PortfolioBuilder() {
     runRequest(msg);
   };
 
-  // ---------- Profile / Save ----------
   const handleProfileChange = (key, value) => {
     setProfile((p) => ({ ...p, [key]: value }));
     setSaved(false);
@@ -84,7 +81,7 @@ export default function PortfolioBuilder() {
   };
 
   const handleSave = () => {
-    // TODO الباك: fetch("/api/portfolio", { method: "POST", body: JSON.stringify({ profile, canvasCode }) })
+   
     setSaved(true);
   };
 

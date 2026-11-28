@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 
-/* ---------- عناصر صغيرة ---------- */
-
 function Tag({ children }) {
   return (
     <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-700">
@@ -52,8 +50,6 @@ function PinnedCard({ name, text, lang, stars }) {
     </div>
   );
 }
-
-/* ---------- Portfolio ---------- */
 
 function BeforePortfolio() {
   return (
@@ -110,8 +106,6 @@ function AfterPortfolio() {
     </>
   );
 }
-
-/* ---------- GitHub profile ---------- */
 
 function BeforeGithub() {
   return (
@@ -190,8 +184,6 @@ function AfterGithub() {
     </>
   );
 }
-
-/* ---------- الفاصل القابل للسحب ---------- */
 
 const VARIANTS = {
   portfolio: {
@@ -292,12 +284,12 @@ function Slider({ variant }) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      {/* BEFORE */}
+      {}
       <div className="col-start-1 row-start-1 overflow-hidden bg-card p-5 pb-10 sm:p-8 sm:pb-10">
         <Before />
       </div>
 
-      {/* AFTER */}
+      {}
       <div
         className="col-start-1 row-start-1 overflow-hidden bg-white p-5 pb-10 pl-8 text-slate-900 sm:p-8 sm:pb-10 sm:pl-12"
         style={{ clipPath: `inset(0 0 0 ${position}%)` }}
@@ -306,14 +298,14 @@ function Slider({ variant }) {
         <After />
       </div>
 
-      {/* الخط */}
+      {}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 -translate-x-1/2 bg-primary"
         style={pos}
       />
 
-      {/* الزرار */}
+      {}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute top-1/2 z-20 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-primary text-white ring-4 ring-main transition-transform duration-150 ${
@@ -354,8 +346,6 @@ function Slider({ variant }) {
   );
 }
 
-/* ---------- التابات + الفاصل (ده اللي بيتصدّر) ---------- */
-
 const TABS = [
   { id: "portfolio", label: "Portfolio" },
   { id: "github", label: "GitHub profile" },
@@ -387,7 +377,7 @@ export default function BeforeAfter() {
         ))}
       </div>
 
-      {/* key بتعيد الأنيميشن كل ما التاب يتغير */}
+      {}
       <Slider key={tab} variant={tab} />
     </div>
   );

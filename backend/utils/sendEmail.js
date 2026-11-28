@@ -3,7 +3,6 @@ const generateOtp = () => {
 };
 
 const sendVerificationOtp = async (email, otp) => {
-  // في مرحلة التطوير نطبع الكود في الـ Terminal لتسهيل الاختبار
   console.log('====================================');
   console.log(`Verification OTP for ${email}: ${otp}`);
   console.log('====================================');

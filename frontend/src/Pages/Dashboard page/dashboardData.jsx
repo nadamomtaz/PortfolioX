@@ -14,8 +14,6 @@ export const mockDashboard = {
   github: {
     reposAnalyzed: 3,
     statusLabel: "Diagnostics Active",
-    // status: "needs_work" | "suggestion" | "ready"
-    // kind:   "repo" | "profile"
     checks: [
       { id: "booking-api", kind: "repo", label: "booking-api", status: "needs_work", message: "Needs setup steps & API docs", to: "/github-coach?item=booking-api" },
       { id: "bio", kind: "profile", label: "profile bio", status: "suggestion", message: "Add role + target location", to: "/github-coach?item=bio" },
@@ -35,8 +33,6 @@ export const mockDashboard = {
       to: "/portfolio-builder?draft=draft-1",
     },
   },
-
-  // type: "portfolio" | "readme"
   activity: [
     { id: 1, type: "portfolio", title: "Omar Hassan Portfolio", subtitle: "Draft v1.4 • 4 projects linked", time: "2h ago", to: "/portfolio-builder?draft=draft-1" },
     { id: 2, type: "readme", title: "README diff for booking-api", subtitle: "Recommended 6 sections added", time: "Yesterday", to: "/github-coach?item=booking-api" },

@@ -1,5 +1,3 @@
-/* ---------- عناصر صغيرة مشتركة ---------- */
-
 function Tag({ children }) {
   return (
     <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] text-slate-700">
@@ -19,8 +17,6 @@ function PanelLabel({ children, dark = true }) {
     </span>
   );
 }
-
-/* نافذة المتصفح (جوه الـ After الأبيض) */
 function Chrome({ url, children }) {
   return (
     <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white">
@@ -38,8 +34,6 @@ function Chrome({ url, children }) {
     </div>
   );
 }
-
-/* ---------- Portfolio ---------- */
 
 function BeforePortfolio() {
   return (
@@ -106,8 +100,6 @@ function AfterPortfolio() {
     </>
   );
 }
-
-/* ---------- GitHub profile ---------- */
 
 function BeforeGithub() {
   return (
@@ -207,8 +199,6 @@ function AfterGithub() {
     </>
   );
 }
-
-/* ---------- اللي BeforeAfter بيستخدمه ---------- */
 
 export const VARIANTS = {
   portfolio: {

@@ -1,8 +1,4 @@
 const Portfolio = require('../models/Portfolio');
-
-// @desc    Get logged-in user's portfolio
-// @route   GET /api/portfolio
-// @access  Private
 const getMyPortfolio = async (req, res) => {
   try {
     const portfolio = await Portfolio.findOne({ user: req.user._id });
@@ -19,10 +15,6 @@ const getMyPortfolio = async (req, res) => {
     });
   }
 };
-
-// @desc    Create or update logged-in user's portfolio
-// @route   POST /api/portfolio & PUT /api/portfolio
-// @access  Private
 const savePortfolio = async (req, res) => {
   try {
     const { profile, canvasCode } = req.body;
@@ -51,9 +43,6 @@ const savePortfolio = async (req, res) => {
   }
 };
 
-// @desc    Delete logged-in user's portfolio
-// @route   DELETE /api/portfolio
-// @access  Private
 const deletePortfolio = async (req, res) => {
   try {
     const deleted = await Portfolio.findOneAndDelete({ user: req.user._id });

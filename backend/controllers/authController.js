@@ -9,7 +9,6 @@ const generateToken = (userId) => {
   });
 };
 
-// POST /api/auth/register
 const register = async (req, res) => {
   try {
     const { fullName, age, email, password } = req.body;
@@ -82,7 +81,6 @@ const register = async (req, res) => {
   }
 };
 
-// POST /api/auth/verify-email
 const verifyEmail = async (req, res) => {
   try {
     const { email, otp, code } = req.body;
@@ -162,7 +160,6 @@ const verifyEmail = async (req, res) => {
   }
 };
 
-// POST /api/auth/resend-otp
 const resendOtp = async (req, res) => {
   try {
     const { email } = req.body;
@@ -214,7 +211,6 @@ const resendOtp = async (req, res) => {
   }
 };
 
-// POST /api/auth/login
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -271,7 +267,6 @@ const login = async (req, res) => {
   }
 };
 
-// GET /api/auth/me
 const getMe = async (req, res) => {
   try {
     return res.status(200).json({

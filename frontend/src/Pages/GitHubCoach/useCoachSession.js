@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { getMe, getRepos, getSession, sendMessage } from "./api";
 
-
 export default function useCoachSession(repoId) {
-  const [me, setMe] = useState(null); // { name, handle, avatar, credits: { left, total } }
+  const [me, setMe] = useState(null);
   const [repos, setRepos] = useState([]);
   const [repo, setRepo] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [readme, setReadme] = useState(null); // { suggested, diff }
+  const [readme, setReadme] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -18,17 +17,29 @@ export default function useCoachSession(repoId) {
     setLoading(true);
     setError(null);
 
-    Promise.all([getMe(), getRepos(), getSession(repoId)])
+    Promise.all([
+      getMe().catch(() => null),
+      getRepos().catch(() => []),
+      getSession(repoId).catch(() => null),
+    ])
       .then(([meData, reposData, session]) => {
         if (cancelled) return;
-        setMe(meData);
-        setRepos(reposData);
-        setRepo(session.repo);
-        setMessages(session.messages);
-        setReadme(session.readme);
+        if (meData) setMe(meData);
+        if (Array.isArray(reposData)) setRepos(reposData);
+        if (session) {
+          setRepo(session.repo || { id: repoId, name: repoId || "repository" });
+          setMessages(Array.isArray(session.messages) ? session.messages : []);
+          setReadme(session.readme || null);
+        } else {
+          setRepo({ id: repoId, name: repoId || "repository" });
+        }
       })
-      .catch((e) => !cancelled && setError(e.message))
-      .finally(() => !cancelled && setLoading(false));
+      .catch((e) => {
+        if (!cancelled) setError(e?.message || "Failed to load session");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;
@@ -36,8 +47,7 @@ export default function useCoachSession(repoId) {
   }, [repoId, reloadKey]);
 
   const send = useCallback(
-    async ({ text, files }) => {
-      // 1) نظهر رسالة اليوزر فوراً (optimistic) بملفاتها
+    async ({ text, files = [] }) => {
       const tempId = `temp-${Date.now()}`;
       const previews = files.map((f, i) => ({
         id: `${tempId}-${i}`,
@@ -62,21 +72,21 @@ export default function useCoachSession(repoId) {
       setSending(true);
 
       try {
-        // 2) نبعت للباك ونستبدل الرسالة المؤقتة بالحقيقية
         const { userMessage, assistantMessage, readme: newReadme } =
           await sendMessage(repoId, { text, files });
 
         setMessages((m) => [
           ...m.filter((x) => x.id !== tempId),
-          userMessage,
-          assistantMessage,
+          ...(userMessage ? [userMessage] : []),
+          ...(assistantMessage ? [assistantMessage] : []),
         ]);
-        // لو الباك عدّل اقتراح الـ README بعد الرد، بيبعته هنا (وإلا null)
         if (newReadme) setReadme(newReadme);
       } catch (e) {
         setMessages((m) =>
           m.map((x) =>
-            x.id === tempId ? { ...x, pending: false, failed: true, error: e.message } : x
+            x.id === tempId
+              ? { ...x, pending: false, failed: true, error: e?.message || "Failed to send" }
+              : x
           )
         );
       } finally {

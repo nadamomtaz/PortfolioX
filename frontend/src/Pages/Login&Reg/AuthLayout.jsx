@@ -4,7 +4,7 @@ import { LockIcon } from "./icons";
 export default function AuthLayout({ navbar, hero, children }) {
   return (
     <div className="grid min-h-screen grid-cols-1 bg-main text-content lg:grid-cols-2">
-      {/* الشمال */}
+      {}
       <section className="flex flex-col border-line lg:border-r">
         <AuthNavbar {...navbar} />
 
@@ -16,7 +16,7 @@ export default function AuthLayout({ navbar, hero, children }) {
         </p>
       </section>
 
-      {/* اليمين */}
+      {}
       <section className="flex items-center justify-center px-8 py-12">
         <div className="w-full max-w-sm">{children}</div>
       </section>

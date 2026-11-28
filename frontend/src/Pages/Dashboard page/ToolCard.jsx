@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
 import { ArrowIcon } from "./icons";
-
-// الهيكل المشترك للكاردين. children = الجزء اللي في النص (القائمة / البريفيو)
 export default function ToolCard({
   icon,
   label,

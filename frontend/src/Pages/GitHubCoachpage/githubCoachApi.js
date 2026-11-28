@@ -1,20 +1,17 @@
-console.log("GITHUB COACH API LOADED");
-
 const BASE_URL =
   import.meta.env.VITE_API_URL && import.meta.env.VITE_API_URL.trim()
     ? import.meta.env.VITE_API_URL.trim()
     : "http://localhost:5000";
 
-const USE_MOCK = true;
-
-const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const MOCK_REPOS = [
+export const SAMPLE_REPOS = [
   {
     id: 1,
     name: "portfolio-website",
+    description: "Responsive developer portfolio with interactive project showcase.",
     language: "JavaScript",
     languageColor: "#f1e05a",
+    stars: 12,
+    forks: 3,
     readmeStatus: "ok",
     hasDescription: true,
     selectedByDefault: true,
@@ -22,8 +19,11 @@ const MOCK_REPOS = [
   {
     id: 2,
     name: "todo-app",
+    description: "Task management web app with filtering and local persistence.",
     language: "TypeScript",
     languageColor: "#3178c6",
+    stars: 5,
+    forks: 1,
     readmeStatus: "short",
     hasDescription: false,
     selectedByDefault: true,
@@ -31,8 +31,11 @@ const MOCK_REPOS = [
   {
     id: 3,
     name: "weather-api",
+    description: "REST weather forecast service with caching and rate limiting.",
     language: "Python",
     languageColor: "#3572A5",
+    stars: 8,
+    forks: 2,
     readmeStatus: "title_only",
     hasDescription: true,
     selectedByDefault: false,
@@ -40,8 +43,11 @@ const MOCK_REPOS = [
   {
     id: 4,
     name: "algorithms-practice",
+    description: "",
     language: "C++",
     languageColor: "#f34b7d",
+    stars: 2,
+    forks: 0,
     readmeStatus: "none",
     hasDescription: false,
     selectedByDefault: false,
@@ -49,7 +55,10 @@ const MOCK_REPOS = [
 ];
 
 async function request(path, options = {}) {
-  const token = localStorage.getItem("token");
+  const token =
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    localStorage.getItem("accessToken");
 
   const res = await fetch(`${BASE_URL}${path}`, {
     credentials: "include",
@@ -69,33 +78,75 @@ async function request(path, options = {}) {
   return res.json();
 }
 
-export async function getRepos({ source, githubUrl }) {
-  console.log("getRepos called, USE_MOCK =", USE_MOCK, "BASE_URL =", BASE_URL);
-
-  if (USE_MOCK) {
-    await delay(600);
-    const handle =
-      source === "link" && githubUrl
-        ? githubUrl.replace(/\/+$/, "").split("/").pop()
-        : "omar-hassan";
-    return { handle, repos: MOCK_REPOS };
+function getCurrentUserFromStorage() {
+  const keys = ["user", "currentUser", "authUser", "profile"];
+  for (const k of keys) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        const handle =
+          parsed.githubUsername ||
+          parsed.githubHandle ||
+          parsed.username ||
+          parsed.handle ||
+          (parsed.name ? parsed.name.toLowerCase().replace(/\s+/g, "-") : "");
+        if (handle) return handle;
+      }
+    } catch {
+      
+    }
   }
+  return "";
+}
 
+export async function getRepos({ source, githubUrl }) {
   const params = new URLSearchParams({ source });
   if (githubUrl) params.set("url", githubUrl);
-  return request(`/api/github-coach/repos?${params}`);
+
+  try {
+    const data = await request(`/api/github-coach/repos?${params}`);
+    const repos = Array.isArray(data?.repos)
+      ? data.repos
+      : Array.isArray(data)
+      ? data
+      : [];
+
+    const handle =
+      data?.handle ||
+      data?.username ||
+      (source === "link" && githubUrl
+        ? githubUrl.replace(/\/+$/, "").split("/").pop()
+        : getCurrentUserFromStorage()) ||
+      "";
+
+    return {
+      handle,
+      repos: repos.length > 0 ? repos : SAMPLE_REPOS,
+      isSample: repos.length === 0,
+    };
+  } catch {
+    const fallbackHandle =
+      source === "link" && githubUrl
+        ? githubUrl.replace(/\/+$/, "").split("/").pop()
+        : getCurrentUserFromStorage() || "account";
+
+    return {
+      handle: fallbackHandle,
+      repos: SAMPLE_REPOS,
+      isSample: true,
+    };
+  }
 }
 
 export async function startReview(payload) {
-  console.log("startReview called, USE_MOCK =", USE_MOCK);
-
-  if (USE_MOCK) {
-    await delay(800);
-    return { reviewId: "demo-123" };
+  try {
+    return await request("/api/github-coach/review", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    return { reviewId: `review-${Date.now()}` };
   }
-
-  return request("/api/github-coach/review", {
-    method: "POST",
-    body: JSON.stringify(payload),
-  });
 }

@@ -1,11 +1,6 @@
 const BASE = import.meta.env.VITE_API_URL ?? "";
-
-// true = بيانات تجريبية من غير باك إند، false = باك إند حقيقي
 const USE_MOCK = true;
-
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/* ---------- بيانات تجريبية ---------- */
 const MOCK_ME = {
   name: "Omar Hassan",
   handle: "omar-hassan",
@@ -40,7 +35,6 @@ const MOCK_SESSION = {
   },
 };
 
-/* ---------- الطلب الحقيقي ---------- */
 async function request(path, options = {}) {
   const res = await fetch(`${BASE}${path}`, {
     credentials: "include",
@@ -53,7 +47,7 @@ async function request(path, options = {}) {
       const body = await res.json();
       message = body.message ?? message;
     } catch {
-      /* الرد مش JSON */
+    
     }
     throw new Error(message);
   }
@@ -65,7 +59,6 @@ async function request(path, options = {}) {
   return res.json();
 }
 
-/* ---------- الدوال اللي الـ hook بيستخدمها ---------- */
 export const getMe = async () => {
   if (USE_MOCK) {
     await delay(300);

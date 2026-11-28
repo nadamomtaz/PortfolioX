@@ -1,8 +1,4 @@
 const Portfolio = require('../models/Portfolio');
-
-// @desc    Get dashboard summary for logged-in user
-// @route   GET /api/dashboard
-// @access  Private
 const getDashboardSummary = async (req, res) => {
   try {
     const portfolio = await Portfolio.findOne({ user: req.user._id });

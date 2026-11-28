@@ -13,7 +13,7 @@ export default function LiveCanvas({ code, zoom, device }) {
     try {
       skills = JSON.parse(skillsMatch[1].replace(/'/g, '"'));
     } catch {
-      // keep default skills
+     
     }
   }
 

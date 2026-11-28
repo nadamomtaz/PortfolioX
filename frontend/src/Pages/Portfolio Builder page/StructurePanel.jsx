@@ -3,8 +3,6 @@ import { CodeIcon, GripIcon, InfoIcon, PlusIcon, SaveIcon, TrashIcon, XIcon } fr
 
 const inputCls =
   "w-full rounded-lg border border-line bg-main px-3 py-2 text-sm text-content outline-none placeholder:text-muted focus:border-primary";
-
-// أول field في كل قسم هو الإجباري وهو عنوان الكارت
 const SECTIONS = {
   projects: {
     title: "Projects", hint: "Reorder cards to change canvas layout", secondary: "link",

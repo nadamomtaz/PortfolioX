@@ -27,6 +27,9 @@ export default function DashboardNavbar({ user, credits, onDownload, onPublish, 
     .slice(0, 2)
     .toUpperCase() || "U";
 
+  const leftCredits = credits?.left ?? 5;
+  const totalCredits = credits?.total ?? 5;
+
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-main/80 backdrop-blur">
       <div className={`mx-auto flex items-center gap-4 px-6 py-3 ${fluid ? "" : "max-w-7xl"}`}>
@@ -54,7 +57,9 @@ export default function DashboardNavbar({ user, credits, onDownload, onPublish, 
 
           <div className="hidden items-center gap-2 whitespace-nowrap rounded-full border border-line bg-card px-4 py-2 font-mono text-xs font-semibold sm:flex">
             <span className="h-2 w-2 rounded-full bg-accent" />
-            {credits.left}/{credits.total} Credits Available
+            <span>
+              {leftCredits}/{totalCredits} Credits Available
+            </span>
           </div>
 
           <button

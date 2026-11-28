@@ -37,7 +37,6 @@ export default function Dashboard() {
         };
       }
     } catch {
-      // تجاهل خطأ القراءة
     }
     return mockDashboard;
   });
@@ -82,10 +81,9 @@ export default function Dashboard() {
   }, [navigate]);
 
   const handleDownload = () => {
-    // TODO
   };
   const handlePublish = () => {
-    // TODO
+ 
   };
   const handleProfileClick = () => {
     setMenuOpen((prev) => !prev);

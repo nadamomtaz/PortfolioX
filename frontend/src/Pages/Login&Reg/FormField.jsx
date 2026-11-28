@@ -1,5 +1,3 @@
-// rightSlot: عنصر جنب الـ label (زي Forgot password?)
-// inputSuffix: عنصر جوه الـ input على اليمين (زي Show)
 export default function FormField({
   label,
   rightSlot,
