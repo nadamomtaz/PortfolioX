@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { mockDashboard } from "./dashboardData";
+import { emptyDashboard } from "./dashboardData";
 import DashboardNavbar from "./DashboardNavbar";
 import DashboardHeader from "./DashboardHeader";
 import GithubCoachCard from "./GithubCoachCard";
@@ -32,13 +32,17 @@ export default function Dashboard() {
       const savedUser = JSON.parse(localStorage.getItem("user") || "null");
       if (savedUser) {
         return {
-          ...mockDashboard,
-          user: formatUser(savedUser, mockDashboard.user),
+          ...emptyDashboard,
+          user: formatUser(savedUser, emptyDashboard.user),
+          credits: {
+            ...emptyDashboard.credits,
+            left: savedUser.credits ?? emptyDashboard.credits.left,
+          },
         };
       }
     } catch {
     }
-    return mockDashboard;
+    return emptyDashboard;
   });
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -50,11 +54,9 @@ export default function Dashboard() {
       return;
     }
 
-    fetch(`${API_BASE_URL}/api/auth/me`, {
+    fetch(`${API_BASE_URL}/api/dashboard`, {
       method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => {
         if (res.status === 401) {
@@ -66,28 +68,52 @@ export default function Dashboard() {
         return res.json();
       })
       .then((result) => {
-        console.log("GET /api/auth/me result:", result);
-        if (result?.success && result?.user) {
-          localStorage.setItem("user", JSON.stringify(result.user));
+        if (result?.success && result?.data) {
+          const d = result.data;
+          localStorage.setItem("user", JSON.stringify(d.user));
           setData((prev) => ({
             ...prev,
-            user: formatUser(result.user, prev.user),
+            ...d,
+            user: formatUser(d.user, prev.user),
           }));
         }
       })
       .catch((err) => {
-        console.error("Error calling /api/auth/me:", err);
+        console.error("Error loading dashboard:", err);
       });
   }, [navigate]);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/portfolio`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
+      });
+      const result = await res.json();
+      if (!result?.portfolio?.profile) {
+        navigate("/portfolio-builder");
+        return;
+      }
+      const blob = new Blob(
+        [JSON.stringify({ profile: result.portfolio.profile }, null, 2)],
+        { type: "application/json" }
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "portfolio.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      console.error("Download failed:", e);
+    }
   };
-  const handlePublish = () => {
- 
-  };
+
+  const handlePublish = () => navigate("/portfolio-builder");
+
   const handleProfileClick = () => {
     setMenuOpen((prev) => !prev);
   };
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");

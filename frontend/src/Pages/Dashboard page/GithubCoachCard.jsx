@@ -61,7 +61,7 @@ export default function GithubCoachCard({ data }) {
         </div>
       ) : (
         <p className="rounded-2xl bg-main p-6 text-center text-sm text-muted">
-          Connect your GitHub to see diagnostics.
+          Run your first GitHub Coach review to see diagnostics.
         </p>
       )}
     </ToolCard>

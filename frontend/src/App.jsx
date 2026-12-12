@@ -1,13 +1,14 @@
 import { Routes, Route } from "react-router-dom";
-import Home from "./pages/Homes/Home";
-import Log from "./pages/Login&Reg/log";
-import Reg from "./pages/Login&Reg/reg";
+import Home from "./Pages/Homes/Home";
+import Log from "./Pages/Login&Reg/log";
+import Reg from "./Pages/Login&Reg/reg";
 import VerifyEmail from "./Pages/VerifyEmail";
 import Dashboard from "./Pages/Dashboard page/Dashboard";
 import PortfolioBuilder from "./Pages/Portfolio Builder page/PortfolioBuilder";
 import GitHubCoachPage from "./Pages/GitHubCoachpage/GitHubCoachPage";
 import GitHubCoach from "./Pages/GitHubCoach/GitHubCoach";
-
+import PublicPortfolio from "./Pages/PublicPortfolio/PublicPortfolio";
+import ComingSoon from "./Pages/ComingSoon";
 
 export default function App() {
   return (
@@ -19,8 +20,14 @@ export default function App() {
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/portfolio-builder" element={<PortfolioBuilder />} />
       <Route path="/github-coach" element={<GitHubCoachPage />} />
-      
-<Route path="/github-coach/:repoId" element={<GitHubCoach />} />
+      <Route path="/github-coach/:repoId" element={<GitHubCoach />} />
+      <Route path="/p/:slug" element={<PublicPortfolio />} />
+      <Route path="/pricing" element={<ComingSoon />} />
+      <Route path="/activity" element={<ComingSoon />} />
+      <Route path="/terms" element={<ComingSoon />} />
+      <Route path="/privacy" element={<ComingSoon />} />
+      <Route path="/forgot-password" element={<ComingSoon />} />
+      <Route path="*" element={<ComingSoon />} />
     </Routes>
   );
 }

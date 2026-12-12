@@ -1,78 +1,93 @@
-function buildSmartPatch(text, profile) {
-  if (!text || typeof text !== "string") return null;
-  const trimmed = text.trim();
-  const currentSkills = Array.isArray(profile?.skills) ? [...profile.skills] : [];
+const Portfolio = require('../models/Portfolio');
+const { callGemini } = require('../utils/gemini');
+const { httpError, sendError } = require('../utils/httpError');
+const {
+  PORTFOLIO_CHAT_SCHEMA,
+  PORTFOLIO_SYSTEM,
+  buildPortfolioPrompt,
+} = require('../utils/portfolioPrompts');
+const {
+  SECTION_LABELS,
+  sanitizeProfile,
+  keepIds,
+  changedSections,
+  logPortfolioActivity,
+} = require('../utils/portfolioProfile');
 
-  const addMatch = trimmed.match(/^(?:add|أضف|ضيف)\s+(?:skill\s+|مهارة\s+)?(.+)$/i);
-  if (addMatch) {
-    const skillName = addMatch[1].trim();
-    if (skillName && !currentSkills.some((s) => s.toLowerCase() === skillName.toLowerCase())) {
-      return {
-        profilePatch: { skills: [...currentSkills, skillName] },
-        applied: `Added skill: ${skillName}`,
-      };
-    }
-  }
+const MAX_MESSAGE_CHARS = 1500;
 
-  const removeMatch = trimmed.match(/^(?:remove|delete|احذف|شيل)\s+(?:skill\s+|مهارة\s+)?(.+)$/i);
-  if (removeMatch) {
-    const skillName = removeMatch[1].trim().toLowerCase();
-    const filtered = currentSkills.filter((s) => s.toLowerCase() !== skillName);
-    if (filtered.length !== currentSkills.length) {
-      return {
-        profilePatch: { skills: filtered },
-        applied: `Removed skill: ${removeMatch[1].trim()}`,
-      };
-    }
-  }
-
-  return null;
-}
+const cleanHistory = (history) =>
+  (Array.isArray(history) ? history : [])
+    .slice(-6)
+    .map((h) => ({
+      role: h?.role === 'assistant' ? 'assistant' : 'user',
+      text: String(h?.text || '').trim().slice(0, MAX_MESSAGE_CHARS),
+    }))
+    .filter((h) => h.text);
 
 exports.sendPortfolioChat = async (req, res) => {
   try {
-    const { text, attachments = [], profile = {} } = req.body || {};
-
-    if (!text || typeof text !== "string" || !text.trim()) {
-      return res.status(400).json({
-        success: false,
-        message: "Message text is required.",
-      });
+    const text = String(req.body?.text || '').trim();
+    if (!text) throw httpError(400, 'Message text is required.');
+    if (text.length > MAX_MESSAGE_CHARS) {
+      throw httpError(400, `Message is too long (max ${MAX_MESSAGE_CHARS} characters).`);
     }
 
-    const cleanText = text.trim();
-    const patchResult = buildSmartPatch(cleanText, profile);
-    const attachmentNote =
-      Array.isArray(attachments) && attachments.length > 0
-        ? ` (Received ${attachments.length} attachment${attachments.length > 1 ? "s" : ""})`
-        : "";
+    const prev = sanitizeProfile(req.body?.profile);
+    const history = cleanHistory(req.body?.history);
 
-    if (patchResult) {
-      return res.status(200).json({
-        success: true,
-        reply: `Done! ${patchResult.applied}${attachmentNote}.`,
-        applied: patchResult.applied,
-        followUp: "Would you like to update your bio, projects, or save changes?",
-        profilePatch: patchResult.profilePatch,
-        canvasCode: null,
+    const result = await callGemini({
+      system: PORTFOLIO_SYSTEM,
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: buildPortfolioPrompt({ profile: prev, history, text }) }],
+        },
+      ],
+      schema: PORTFOLIO_CHAT_SCHEMA,
+      temperature: 0.4,
+    });
+
+    if (!result.profile || typeof result.profile !== 'object') {
+      throw httpError(502, 'The AI returned an incomplete answer. Please try again.');
+    }
+
+    const next = sanitizeProfile(result.profile);
+    next.projects = keepIds(next.projects, prev.projects);
+    next.experience = keepIds(next.experience, prev.experience);
+    next.education = keepIds(next.education, prev.education);
+    const wantsRemoval = /remove|delete|clear|empty|reset|wipe|احذف|شيل|امسح/i.test(text);
+    if (!wantsRemoval) {
+      ["skills", "projects", "experience", "education"].forEach((key) => {
+        if (next[key].length === 0 && prev[key].length > 0) {
+          next[key] = prev[key];
+        }
       });
+    }
+    const changed = changedSections(prev, next);
+    let version = null;
+
+    if (changed.length > 0) {
+      const portfolio = await Portfolio.findOneAndUpdate(
+        { user: req.user._id },
+        { $set: { profile: next }, $inc: { revision: 1 } },
+        { new: true, upsert: true, runValidators: true }
+      );
+      version = `v1.${portfolio.revision}`;
+      await logPortfolioActivity(req.user, next, portfolio.revision);
     }
 
     return res.status(200).json({
       success: true,
-      reply: `Got it! I reviewed your request "${cleanText}"${attachmentNote} for ${
-        profile?.name || "your portfolio"
-      }.`,
-      applied: "Coach feedback generated",
-      followUp: "Try commands like 'add skill TypeScript' or 'remove skill Redis'.",
-      profilePatch: null,
-      canvasCode: null,
+      reply: String(result.reply || '').trim() || 'Done.',
+      applied: changed.length
+        ? `Applied to portfolio: ${changed.map((k) => SECTION_LABELS[k]).join(', ')}`
+        : null,
+      followUp: String(result.followUp || '').trim() || null,
+      profile: next,
+      version,
     });
   } catch (error) {
-    console.error("Chat controller error:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Failed to process chat message.",
-    });
+    return sendError(res, error, 'Failed to process chat message.');
   }
 };

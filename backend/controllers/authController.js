@@ -1,12 +1,52 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const User = require('../models/User');
 const { generateOtp, sendVerificationOtp } = require('../utils/sendEmail');
 
-const generateToken = (userId) => {
-  return jwt.sign({ id: userId }, process.env.JWT_SECRET, {
-    expiresIn: '7d',
-  });
+const OTP_TTL_MS = 10 * 60 * 1000;
+const COOLDOWN_MS = 180 * 1000;
+const MAX_ATTEMPTS = 5;
+
+const generateToken = (userId) =>
+  jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+
+const hashOtp = (code) =>
+  crypto.createHash('sha256').update(String(code)).digest('hex');
+
+const publicUser = (user) => ({
+  id: user._id,
+  fullName: user.fullName,
+  email: user.email,
+  age: user.age,
+  isVerified: user.isVerified,
+  avatar: user.avatar,
+  githubUsername: user.githubUsername,
+  credits: user.credits,
+  plan: user.plan,
+});
+
+const fail = (res, status, message, extra = {}) =>
+  res.status(status).json({ success: false, message, ...extra });
+
+// بيولّد OTP ويحفظه مهشّر ويبعته. بيحترم فترة الانتظار 180 ثانية
+const issueOtp = async (user) => {
+  if (user.otpLastSentAt) {
+    const waitSeconds = Math.ceil(
+      (user.otpLastSentAt.getTime() + COOLDOWN_MS - Date.now()) / 1000
+    );
+    if (waitSeconds > 0) return { sent: false, waitSeconds };
+  }
+
+  const code = generateOtp();
+  user.otpCode = hashOtp(code);
+  user.otpExpires = new Date(Date.now() + OTP_TTL_MS);
+  user.otpAttempts = 0;
+  user.otpLastSentAt = new Date();
+  await user.save();
+
+  await sendVerificationOtp(user.email, code);
+  return { sent: true };
 };
 
 const register = async (req, res) => {
@@ -14,70 +54,46 @@ const register = async (req, res) => {
     const { fullName, age, email, password } = req.body;
 
     if (!fullName || !email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Full name, email, and password are required',
-      });
+      return fail(res, 400, 'Full name, email, and password are required');
+    }
+    if (password.length < 8) {
+      return fail(res, 400, 'Password must be at least 8 characters');
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const existingUser = await User.findOne({ email: normalizedEmail });
+    let user = await User.findOne({ email: normalizedEmail });
 
-    if (existingUser && existingUser.isVerified) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email is already registered',
-      });
+    if (user && user.isVerified) {
+      return fail(res, 409, 'Email is already registered. Please log in.');
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password, salt);
+    const hashedPassword = await bcrypt.hash(password, 12);
+    const parsedAge = age !== undefined && age !== '' ? Number(age) : undefined;
 
-    const otpCode = generateOtp();
-    const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-    let user;
-    if (existingUser && !existingUser.isVerified) {
-      existingUser.fullName = fullName.trim();
-      if (age !== undefined && age !== '') existingUser.age = Number(age);
-      existingUser.password = hashedPassword;
-      existingUser.otpCode = undefined;
-      existingUser.otpExpires = undefined;
-      existingUser.isVerified = true;
-      user = await existingUser.save();
+    if (user) {
+      user.fullName = fullName.trim();
+      user.age = parsedAge;
+      user.password = hashedPassword;
     } else {
-      user = await User.create({
+      user = new User({
         fullName: fullName.trim(),
-        age: age !== undefined && age !== '' ? Number(age) : undefined,
+        age: parsedAge,
         email: normalizedEmail,
         password: hashedPassword,
-        isVerified: true,
-        otpCode: undefined,
-        otpExpires: undefined,
+        isVerified: false,
       });
     }
 
-    const token = generateToken(user._id);
+    await issueOtp(user);
 
     return res.status(201).json({
       success: true,
-      message: 'Account created and verified successfully.',
-      token,
       email: user.email,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        age: user.age,
-        isVerified: user.isVerified,
-      },
+      message: 'Verification code sent to your email.',
     });
   } catch (error) {
     console.error('Register error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error during registration',
-    });
+    return fail(res, 500, 'Server error during registration');
   }
 };
 
@@ -87,115 +103,63 @@ const verifyEmail = async (req, res) => {
     const providedOtp = (otp || code || '').toString().trim();
 
     if (!email || !providedOtp) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and verification code are required',
-      });
+      return fail(res, 400, 'Email and verification code are required');
     }
 
+    const invalid = 'Invalid or expired verification code.';
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found',
-      });
-    }
-
+    if (!user) return fail(res, 400, invalid);
     if (user.isVerified) {
-      const token = generateToken(user._id);
-      return res.status(200).json({
-        success: true,
-        message: 'Email is already verified',
-        token,
-        user: {
-          id: user._id,
-          fullName: user.fullName,
-          email: user.email,
-          age: user.age,
-          isVerified: user.isVerified,
-        },
-      });
+      return fail(res, 400, 'Email already verified. Please log in.');
     }
-
-    if (!user.otpCode || user.otpCode !== providedOtp) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid verification code',
-      });
+    if (!user.otpCode || !user.otpExpires || user.otpExpires < new Date()) {
+      return fail(res, 400, invalid);
     }
-
-    if (!user.otpExpires || user.otpExpires < new Date()) {
-      return res.status(400).json({
-        success: false,
-        message: 'Verification code has expired. Please request a new code.',
-      });
+    if (user.otpAttempts >= MAX_ATTEMPTS) {
+      return fail(res, 429, 'Too many attempts. Please request a new code.');
+    }
+    if (user.otpCode !== hashOtp(providedOtp)) {
+      user.otpAttempts += 1;
+      await user.save();
+      return fail(res, 400, invalid);
     }
 
     user.isVerified = true;
     user.otpCode = undefined;
     user.otpExpires = undefined;
+    user.otpAttempts = 0;
     await user.save();
-
-    const token = generateToken(user._id);
 
     return res.status(200).json({
       success: true,
       message: 'Email verified successfully',
-      token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        age: user.age,
-        isVerified: user.isVerified,
-      },
+      token: generateToken(user._id),
+      user: publicUser(user),
     });
   } catch (error) {
     console.error('Verify email error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error during email verification',
-    });
+    return fail(res, 500, 'Server error during email verification');
   }
 };
 
 const resendOtp = async (req, res) => {
   try {
     const { email } = req.body;
-
-    if (!email) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email is required',
-      });
-    }
+    if (!email) return fail(res, 400, 'Email is required');
 
     const user = await User.findOne({ email: email.toLowerCase().trim() });
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'User not found',
-      });
+    if (!user || user.isVerified) {
+      return fail(res, 400, 'Could not resend verification code.');
     }
 
-    if (user.isVerified) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email is already verified',
-      });
-    }
-
-    const otpCode = generateOtp();
-    user.otpCode = otpCode;
-    user.otpExpires = new Date(Date.now() + 10 * 60 * 1000);
-    await user.save();
-
-    try {
-      await sendVerificationOtp(user.email, otpCode);
-    } catch (mailError) {
-      console.error('Failed to resend OTP email (dev mode continues):', mailError.message);
+    const result = await issueOtp(user);
+    if (!result.sent) {
+      return fail(
+        res,
+        429,
+        `Please wait ${result.waitSeconds}s before requesting a new code.`
+      );
     }
 
     return res.status(200).json({
@@ -204,10 +168,7 @@ const resendOtp = async (req, res) => {
     });
   } catch (error) {
     console.error('Resend OTP error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error while resending code',
-    });
+    return fail(res, 500, 'Server error while resending code');
   }
 };
 
@@ -216,76 +177,38 @@ const login = async (req, res) => {
     const { email, password } = req.body;
 
     if (!email || !password) {
-      return res.status(400).json({
-        success: false,
-        message: 'Email and password are required',
-      });
+      return fail(res, 400, 'Email and password are required');
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
+    const user = await User.findOne({
+      email: email.toLowerCase().trim(),
+    }).select('+password');
 
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password',
+    const isMatch = user && (await bcrypt.compare(password, user.password));
+    if (!isMatch) return fail(res, 401, 'Invalid email or password');
+
+    if (!user.isVerified) {
+      await issueOtp(user); // لو لسه في فترة الانتظار مش هيبعت جديد
+      return fail(res, 403, 'Please verify your email first.', {
+        needsVerification: true,
+        email: user.email,
       });
     }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password',
-      });
-    }
-
-    user.isVerified = true;
-    user.otpCode = undefined;
-    user.otpExpires = undefined;
-    await user.save();
-
-    const token = generateToken(user._id);
 
     return res.status(200).json({
       success: true,
       message: 'Logged in successfully',
-      token,
-      user: {
-        id: user._id,
-        fullName: user.fullName,
-        email: user.email,
-        age: user.age,
-        isVerified: user.isVerified,
-      },
+      token: generateToken(user._id),
+      user: publicUser(user),
     });
   } catch (error) {
     console.error('Login error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error during login',
-    });
+    return fail(res, 500, 'Server error during login');
   }
 };
 
 const getMe = async (req, res) => {
-  try {
-    return res.status(200).json({
-      success: true,
-      user: req.user,
-    });
-  } catch (error) {
-    console.error('GetMe error:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Server error fetching user profile',
-    });
-  }
+  return res.status(200).json({ success: true, user: publicUser(req.user) });
 };
 
-module.exports = {
-  register,
-  verifyEmail,
-  resendOtp,
-  login,
-  getMe,
-};
+module.exports = { register, verifyEmail, resendOtp, login, getMe };

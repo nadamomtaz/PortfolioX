@@ -1,38 +1,71 @@
 import { useCallback, useEffect, useState } from "react";
-import { getMe, getRepos, getSession, sendMessage } from "./api";
+import { getMe, getReview, getSession, sendMessage } from "./api";
 
-export default function useCoachSession(repoId) {
+export default function useCoachSession(reviewId) {
   const [me, setMe] = useState(null);
-  const [repos, setRepos] = useState([]);
+  const [targets, setTargets] = useState([]);
+  const [activeId, setActiveId] = useState(null);
   const [repo, setRepo] = useState(null);
   const [messages, setMessages] = useState([]);
   const [readme, setReadme] = useState(null);
+  const [vitality, setVitality] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sending, setSending] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
+  // 1) بيانات الـ review وقايمة الأهداف
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
     setError(null);
 
-    Promise.all([
-      getMe().catch(() => null),
-      getRepos().catch(() => []),
-      getSession(repoId).catch(() => null),
-    ])
-      .then(([meData, reposData, session]) => {
+    Promise.all([getMe().catch(() => null), getReview(reviewId)])
+      .then(([meData, data]) => {
         if (cancelled) return;
         if (meData) setMe(meData);
-        if (Array.isArray(reposData)) setRepos(reposData);
-        if (session) {
-          setRepo(session.repo || { id: repoId, name: repoId || "repository" });
-          setMessages(Array.isArray(session.messages) ? session.messages : []);
-          setReadme(session.readme || null);
-        } else {
-          setRepo({ id: repoId, name: repoId || "repository" });
-        }
+        const list = data.targets || [];
+        setTargets(list);
+        setActiveId((prev) =>
+          prev && list.some((t) => t.id === prev) ? prev : list[0]?.id ?? null
+        );
+        if (list.length === 0) setLoading(false);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setError(e?.message || "Failed to load the review");
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reviewId, reloadKey]);
+
+  // 2) جلسة الهدف المفتوح (أول مرة بيتحلل بالـ AI)
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+
+    setLoading(true);
+    setError(null);
+    setMessages([]);
+    setReadme(null);
+    setVitality([]);
+
+    getSession(reviewId, activeId)
+      .then((s) => {
+        if (cancelled) return;
+        setRepo(s.repo);
+        setMessages(s.messages || []);
+        setReadme(s.readme || null);
+        setVitality(s.vitality || []);
+        setTargets((prev) =>
+          prev.map((t) =>
+            t.id === activeId
+              ? { ...t, status: s.repo.status, issuesCount: s.repo.issuesCount }
+              : t
+          )
+        );
       })
       .catch((e) => {
         if (!cancelled) setError(e?.message || "Failed to load session");
@@ -44,19 +77,12 @@ export default function useCoachSession(repoId) {
     return () => {
       cancelled = true;
     };
-  }, [repoId, reloadKey]);
+  }, [reviewId, activeId, reloadKey]);
 
   const send = useCallback(
-    async ({ text, files = [] }) => {
+    async ({ text }) => {
+      if (!activeId || !text) return;
       const tempId = `temp-${Date.now()}`;
-      const previews = files.map((f, i) => ({
-        id: `${tempId}-${i}`,
-        name: f.name,
-        size: f.size,
-        mimeType: f.type,
-        type: f.type.startsWith("image/") ? "image" : "file",
-        url: URL.createObjectURL(f),
-      }));
 
       setMessages((m) => [
         ...m,
@@ -64,7 +90,7 @@ export default function useCoachSession(repoId) {
           id: tempId,
           role: "user",
           content: text,
-          attachments: previews,
+          attachments: [],
           createdAt: new Date().toISOString(),
           pending: true,
         },
@@ -73,12 +99,12 @@ export default function useCoachSession(repoId) {
 
       try {
         const { userMessage, assistantMessage, readme: newReadme } =
-          await sendMessage(repoId, { text, files });
+          await sendMessage(reviewId, activeId, { text });
 
         setMessages((m) => [
           ...m.filter((x) => x.id !== tempId),
-          ...(userMessage ? [userMessage] : []),
-          ...(assistantMessage ? [assistantMessage] : []),
+          userMessage,
+          assistantMessage,
         ]);
         if (newReadme) setReadme(newReadme);
       } catch (e) {
@@ -90,14 +116,27 @@ export default function useCoachSession(repoId) {
           )
         );
       } finally {
-        previews.forEach((p) => URL.revokeObjectURL(p.url));
         setSending(false);
       }
     },
-    [repoId]
+    [reviewId, activeId]
   );
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
 
-  return { me, repos, repo, messages, readme, loading, error, sending, send, reload };
+  return {
+    me,
+    targets,
+    activeId,
+    selectTarget: setActiveId,
+    repo,
+    messages,
+    readme,
+    vitality,
+    loading,
+    error,
+    sending,
+    send,
+    reload,
+  };
 }
