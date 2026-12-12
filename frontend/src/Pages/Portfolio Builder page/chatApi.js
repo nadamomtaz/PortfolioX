@@ -1,27 +1,78 @@
-const USE_MOCK = true; 
-const API_URL = "/api/chat";
+const BASE_URL =
+  (import.meta.env.VITE_API_URL || "").trim() || "http://localhost:5000";
 
-export async function sendChatMessage({ text, attachments, profile, signal }) {
-  if (USE_MOCK) {
-    await new Promise((r) => setTimeout(r, 1400));
-    return {
-      reply: "Got it! I updated the hero section based on your message.",
-      applied: "Applied to Canvas: Hero",
-      followUp: "Want me to adjust the projects order next?",
-    };
-  }
+async function request(path, options = {}) {
+  const token = localStorage.getItem("token");
 
-  const form = new FormData();
-  form.append("text", text);
-  form.append("context", JSON.stringify({ profile }));
-  form.append("links", JSON.stringify(attachments.filter((a) => a.type === "link").map((a) => a.url)));
-
-  attachments.forEach((a) => {
-    if (a.type === "folder") a.files.forEach((f) => form.append("files", f, f.webkitRelativePath));
-    else if (a.file) form.append("files", a.file, a.name);
+  const res = await fetch(`${BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
 
-  const res = await fetch(API_URL, { method: "POST", body: form, signal });
-  if (!res.ok) throw new Error(`Chat request failed (${res.status})`);
-  return res.json();
+  if (res.status === 401) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+    throw new Error("Session expired. Please log in again.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const getPortfolio = async () => {
+  const data = await request("/api/portfolio");
+  return data.portfolio;
+};
+
+export const savePortfolio = (profile, { checkpoint = false } = {}) =>
+  request("/api/portfolio", {
+    method: "PUT",
+    body: JSON.stringify({ profile, checkpoint }),
+  });
+
+export const sendChatMessage = ({ text, profile, history }) =>
+  request("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({ text, profile, history }),
+  });
+  export const publishPortfolio = () =>
+  request("/api/portfolio/publish", { method: "POST" });
+
+export const unpublishPortfolio = () =>
+  request("/api/portfolio/unpublish", { method: "POST" });
+
+export const getPublicPortfolio = (slug) =>
+  request(`/api/public/${encodeURIComponent(slug)}`);
+export async function importSources({ github, file }) {
+  const token = localStorage.getItem("token");
+  const form = new FormData();
+  if (github) form.append("github", github);
+  if (file) form.append("linkedin", file);
+
+  const res = await fetch(`${BASE_URL}/api/portfolio/import`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+
+  if (res.status === 401) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+    throw new Error("Session expired. Please log in again.");
+  }
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Request failed (${res.status})`);
+  }
+  return data;
 }

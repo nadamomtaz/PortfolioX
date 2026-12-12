@@ -105,48 +105,19 @@ export async function getRepos({ source, githubUrl }) {
   const params = new URLSearchParams({ source });
   if (githubUrl) params.set("url", githubUrl);
 
-  try {
-    const data = await request(`/api/github-coach/repos?${params}`);
-    const repos = Array.isArray(data?.repos)
-      ? data.repos
-      : Array.isArray(data)
-      ? data
-      : [];
+  const data = await request(`/api/github-coach/repos?${params}`);
+  const repos = Array.isArray(data?.repos) ? data.repos : [];
 
-    const handle =
-      data?.handle ||
-      data?.username ||
-      (source === "link" && githubUrl
-        ? githubUrl.replace(/\/+$/, "").split("/").pop()
-        : getCurrentUserFromStorage()) ||
-      "";
-
-    return {
-      handle,
-      repos: repos.length > 0 ? repos : SAMPLE_REPOS,
-      isSample: repos.length === 0,
-    };
-  } catch {
-    const fallbackHandle =
-      source === "link" && githubUrl
-        ? githubUrl.replace(/\/+$/, "").split("/").pop()
-        : getCurrentUserFromStorage() || "account";
-
-    return {
-      handle: fallbackHandle,
-      repos: SAMPLE_REPOS,
-      isSample: true,
-    };
-  }
+  return {
+    handle: data?.handle || "",
+    repos: repos.length > 0 ? repos : SAMPLE_REPOS,
+    isSample: repos.length === 0,
+  };
 }
 
 export async function startReview(payload) {
-  try {
-    return await request("/api/github-coach/review", {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    return { reviewId: `review-${Date.now()}` };
-  }
+  return request("/api/github-coach/review", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

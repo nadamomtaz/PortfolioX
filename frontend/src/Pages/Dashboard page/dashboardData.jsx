@@ -40,3 +40,19 @@ export const mockDashboard = {
 
   system: { online: true, message: "All systems online • GitHub Webhook synced", syncId: "#px-9482" },
 };
+
+export const emptyDashboard = {
+  appVersion: "v1.0",
+  user: { name: "", handle: "", avatar: "" },
+  credits: {
+    left: 5,
+    total: 5,
+    plan: "Free Tier",
+    resetsIn: "next month",
+    canUpgrade: true,
+  },
+  github: { reposAnalyzed: 0, statusLabel: "Not started", checks: [] },
+  portfolio: { version: null, syncLabel: "No draft yet", draft: null },
+  activity: [],
+  system: { online: true, message: "All systems online", syncId: "" },
+};

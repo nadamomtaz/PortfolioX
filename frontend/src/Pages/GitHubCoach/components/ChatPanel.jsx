@@ -118,6 +118,7 @@ export default function ChatPanel({
   sending,
   onSend,
   onReload,
+  tagline,
 }) {
   const [text, setText] = useState("");
   const [files, setFiles] = useState([]);
@@ -126,7 +127,7 @@ export default function ChatPanel({
   const endRef = useRef(null);
 
   const repoName = repo?.name || "repository";
-  const pitchTagline = `Production-ready ${repoName} with clear architecture, setup steps, and recruiter-focused documentation.`;
+    const pitchTagline = tagline || "";
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -182,7 +183,7 @@ export default function ChatPanel({
                 <span className="h-2 w-2 rounded-full bg-accent" />
               </h2>
               <p className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                {repo?.step || "ANALYZING AST & REPO STRUCTURE"}
+                "README REVIEW"
               </p>
             </div>
           </div>
@@ -215,7 +216,7 @@ export default function ChatPanel({
             messages.map((m) => <Message key={m.id} m={m} user={user} />)
           )}
 
-          {messages.length <= 2 && (
+          {messages.length <= 2 && pitchTagline &&(
             <div className="flex items-start gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/40 bg-primary/15 text-primary">
                 <Sparkles size={15} />

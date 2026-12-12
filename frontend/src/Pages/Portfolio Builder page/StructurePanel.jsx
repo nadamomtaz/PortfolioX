@@ -178,7 +178,41 @@ function ContactEditor({ contact, onChange }) {
     </>
   );
 }
-
+function AboutEditor({ profile, onChange }) {
+  const fields = [
+    ["name", "Full name"],
+    ["title", "Role / title"],
+    ["headline", "Headline"],
+    ["availability", "Availability"],
+  ];
+  return (
+    <>
+      <div>
+        <h3 className="font-serif text-xl font-semibold">About</h3>
+        <p className="mt-1 text-sm text-muted">The first thing visitors see</p>
+      </div>
+      {fields.map(([name, label]) => (
+        <label key={name} className="block text-sm">
+          <span className="mb-1 block text-muted">{label}</span>
+          <input
+            value={profile[name] ?? ""}
+            onChange={(e) => onChange(name, e.target.value)}
+            className={inputCls}
+          />
+        </label>
+      ))}
+      <label className="block text-sm">
+        <span className="mb-1 block text-muted">Bio</span>
+        <textarea
+          rows={4}
+          value={profile.bio ?? ""}
+          onChange={(e) => onChange("bio", e.target.value)}
+          className={`${inputCls} resize-none`}
+        />
+      </label>
+    </>
+  );
+}
 export default function StructurePanel({
   tabs, activeTab, onTabChange, profile, onProfileChange, autoSync, onAutoSyncChange, onExport, onSave,
 }) {
@@ -196,7 +230,10 @@ export default function StructurePanel({
   };
 
   const key = activeTab.toLowerCase();
-  const filled = tabs.filter((t) => {
+    const filled = tabs.filter((t) => {
+    if (t === "About") {
+      return ["name", "title", "headline", "availability", "bio"].some((f) => profile[f]);
+    }
     const v = profile[t.toLowerCase()];
     return Array.isArray(v) ? v.length > 0 : Object.values(v ?? {}).some(Boolean);
   }).length;
@@ -221,6 +258,7 @@ export default function StructurePanel({
       </div>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
+               {key === "about" && <AboutEditor profile={profile} onChange={onProfileChange} />}
         {key === "skills" && <SkillsEditor skills={profile.skills} onChange={(v) => onProfileChange("skills", v)} />}
         {key === "contact" && <ContactEditor contact={profile.contact} onChange={(v) => onProfileChange("contact", v)} />}
         {SECTIONS[key] && (

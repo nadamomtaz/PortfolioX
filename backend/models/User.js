@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     age: {
       type: Number,
       min: [1, 'Age must be at least 1'],
+      max: [120, 'Invalid age'],
     },
     email: {
       type: String,
@@ -21,18 +22,19 @@ const userSchema = new mongoose.Schema(
     password: {
       type: String,
       required: [true, 'Password is required'],
-      minlength: [8, 'Password must be at least 8 characters'],
+      select: false,
     },
-    isVerified: {
-      type: Boolean,
-      default: false,
-    },
-    otpCode: {
-      type: String,
-    },
-    otpExpires: {
-      type: Date,
-    },
+    isVerified: { type: Boolean, default: false },
+
+    otpCode: { type: String },
+    otpExpires: { type: Date },
+    otpAttempts: { type: Number, default: 0 },
+    otpLastSentAt: { type: Date },
+
+    avatar: { type: String, default: '' },
+    githubUsername: { type: String, default: '' },
+    credits: { type: Number, default: 5 },
+    plan: { type: String, enum: ['free', 'pro'], default: 'free' },
   },
   { timestamps: true }
 );

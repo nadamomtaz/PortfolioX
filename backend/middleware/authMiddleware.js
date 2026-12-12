@@ -15,14 +15,14 @@ const protect = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    const user = await User.findById(decoded.id).select('-password -otpCode -otpExpires');
-    if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'Not authorized, user not found',
-      });
-    }
-
+   const user = await User.findById(decoded.id).select(
+  '-password -otpCode -otpExpires -otpAttempts -otpLastSentAt');
+if (!user || !user.isVerified) {
+  return res.status(401).json({
+    success: false,
+    message: 'Not authorized, user not found',
+  });
+}
     req.user = user;
     next();
   } catch (error) {

@@ -1,105 +1,51 @@
-const BASE = import.meta.env.VITE_API_URL ?? "";
-const USE_MOCK = true;
-const delay = (ms) => new Promise((r) => setTimeout(r, ms));
-const MOCK_ME = {
-  name: "Omar Hassan",
-  handle: "omar-hassan",
-  avatar: "",
-  credits: { left: 8, total: 10 },
-};
-
-const MOCK_SIDEBAR_REPOS = [
-  { id: "demo-123", name: "portfolio-website", status: "analyzing", issuesCount: 3, kind: "repo", step: "Analyzing AST & repo structure" },
-  { id: "2", name: "todo-app", status: "done", issuesCount: 0, kind: "repo" },
-  { id: "profile", name: "Profile README", status: "queued", issuesCount: 0, kind: "profile" },
-];
-
-const MOCK_SESSION = {
-  repo: MOCK_SIDEBAR_REPOS[0],
-  messages: [
-    {
-      id: "m1",
-      role: "assistant",
-      content: "Hi! I reviewed your repo. What does this project do in one sentence?",
-      attachments: [],
-      createdAt: new Date().toISOString(),
-    },
-  ],
-  readme: {
-    suggested: "# Portfolio Website\n\nA personal portfolio built with React.",
-    diff: [
-      { n: 1, type: "added", text: "# Portfolio Website" },
-      { n: 2, type: "added", text: "" },
-      { n: 3, type: "added", text: "A personal portfolio built with React." },
-    ],
-  },
-};
+const BASE_URL =
+  (import.meta.env.VITE_API_URL || "").trim() || "http://localhost:5000";
 
 async function request(path, options = {}) {
-  const res = await fetch(`${BASE}${path}`, {
-    credentials: "include",
+  const token = localStorage.getItem("token");
+
+  const res = await fetch(`${BASE_URL}${path}`, {
     ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options.headers,
+    },
   });
 
-  if (!res.ok) {
-    let message = `Request failed (${res.status})`;
-    try {
-      const body = await res.json();
-      message = body.message ?? message;
-    } catch {
-    
-    }
-    throw new Error(message);
+  if (res.status === 401) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+    throw new Error("Session expired. Please log in again.");
   }
 
-  const ct = res.headers.get("content-type") ?? "";
-  if (!ct.includes("application/json")) {
-    throw new Error(`Expected JSON but got ${ct || "unknown"} from ${path} - check backend/proxy`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.success === false) {
+    throw new Error(data.message || `Request failed (${res.status})`);
   }
-  return res.json();
+  return data;
 }
 
 export const getMe = async () => {
-  if (USE_MOCK) {
-    await delay(300);
-    return MOCK_ME;
-  }
-  return request("/api/me");
+  const { user } = await request("/api/auth/me");
+  return {
+    name: user.fullName,
+    handle: user.githubUsername || user.email.split("@")[0],
+    credits: { left: user.credits, total: 5 },
+  };
 };
 
-export const getRepos = async () => {
-  if (USE_MOCK) {
-    await delay(300);
-    return MOCK_SIDEBAR_REPOS;
-  }
-  return request("/api/github-coach/repos");
-};
+export const getReview = (reviewId) =>
+  request(`/api/github-coach/reviews/${reviewId}`);
 
-export const getSession = async (repoId) => {
-  if (USE_MOCK) {
-    await delay(300);
-    return MOCK_SESSION;
-  }
-  return request(`/api/github-coach/repos/${repoId}/session`);
-};
+export const getSession = (reviewId, targetId) =>
+  request(
+    `/api/github-coach/reviews/${reviewId}/targets/${encodeURIComponent(targetId)}`
+  );
 
-export async function sendMessage(repoId, { text, files = [] }) {
-  if (USE_MOCK) {
-    await delay(800);
-    const now = new Date().toISOString();
-    return {
-      userMessage: { id: `u-${Date.now()}`, role: "user", content: text, attachments: [], createdAt: now },
-      assistantMessage: { id: `a-${Date.now()}`, role: "assistant", content: "Got it! (mock reply)", attachments: [], createdAt: now },
-      readme: null,
-    };
-  }
-
-  const form = new FormData();
-  form.append("text", text);
-  files.forEach((file) => form.append("files", file));
-
-  return request(`/api/github-coach/repos/${repoId}/messages`, {
-    method: "POST",
-    body: form,
-  });
-}
+export const sendMessage = (reviewId, targetId, { text }) =>
+  request(
+    `/api/github-coach/reviews/${reviewId}/targets/${encodeURIComponent(targetId)}/messages`,
+    { method: "POST", body: JSON.stringify({ text }) }
+  );

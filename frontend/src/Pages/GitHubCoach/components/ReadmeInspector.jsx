@@ -1,68 +1,5 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Check, Copy, ShieldCheck } from "lucide-react";
-
-const REFERENCE_DIFF = [
-  { n: 1, type: "context", text: "# Project Overview & Architecture" },
-  {
-    n: 2,
-    type: "added",
-    text: "> High-clarity technical documentation with architecture summary, quick local deployment, and hiring manager evaluation.",
-  },
-  { n: 3, type: "context", text: "" },
-  { n: 4, type: "context", text: "## Tech Stack" },
-  {
-    n: 5,
-    type: "added",
-    text: "- **Core**: Modern web stack & modular component architecture",
-  },
-  {
-    n: 6,
-    type: "added",
-    text: "- **Data & State**: Structured APIs, caching, and reliable state flow",
-  },
-  {
-    n: 7,
-    type: "added",
-    text: "- **Docs & DX**: Clear environment setup and interactive workflows",
-  },
-  { n: 8, type: "context", text: "" },
-  { n: 9, type: "context", text: "## Quickstart (Under 60 seconds)" },
-  { n: 10, type: "context", text: "bash" },
-  { n: 11, type: "added", text: "git clone <repository-url>" },
-  { n: 12, type: "added", text: "cd <project-folder> && npm install && npm run dev" },
-  { n: 13, type: "context", text: "" },
-  { n: 14, type: "context", text: "" },
-  { n: 15, type: "context", text: "## Live Interactive Preview" },
-  {
-    n: 16,
-    type: "added",
-    text: "Open `http://localhost:5173` to inspect and test the live interface.",
-  },
-];
-
-const RICH_SUGGESTED_MARKDOWN = [
-  "# Project Overview & Architecture",
-  "",
-  "> High-clarity technical documentation with architecture summary, quick local deployment, and hiring manager evaluation.",
-  "",
-  "## Tech Stack",
-  "",
-  "- **Core**: Modern web stack & modular component architecture",
-  "- **Data & State**: Structured APIs, caching, and reliable state flow",
-  "- **Docs & DX**: Clear environment setup and interactive workflows",
-  "",
-  "## Quickstart (Under 60 seconds)",
-  "",
-  "```bash",
-  "git clone <repository-url>",
-  "cd <project-folder> && npm install && npm run dev",
-  "```",
-  "",
-  "## Live Interactive Preview",
-  "",
-  "Open `http://localhost:5173` to inspect and test the live interface.",
-].join("\n");
-
 function DiffView({ lines }) {
   return (
     <div className="py-2">
@@ -127,25 +64,11 @@ export default function ReadmeInspector({ readme }) {
   const [copied, setCopied] = useState(false);
   const [viewMode, setViewMode] = useState("suggested");
 
-  const lines = useMemo(() => {
-    if (Array.isArray(readme?.diff) && readme.diff.length >= 6) {
-      return readme.diff;
-    }
-    return REFERENCE_DIFF;
-  }, [readme?.diff]);
-
-  const suggestedMarkdown = useMemo(() => {
-    const raw = String(readme?.suggested || "").trim();
-    if (raw.length >= 160) return raw;
-    return RICH_SUGGESTED_MARKDOWN;
-  }, [readme?.suggested]);
-
-  const originalMarkdown = useMemo(() => {
-    const raw = String(readme?.original || "").trim();
-    if (raw) return raw;
-    return `# ${readme?.title || "Repository README"}\n\n# Initial README\n\nBasic project description without setup or architecture details.`;
-  }, [readme?.original, readme?.title]);
-
+  const lines = readme?.diff || [];
+  const suggestedMarkdown = readme?.suggested || "";
+  const originalMarkdown = readme?.original?.trim()
+    ? readme.original
+    : "No README found in this repository yet.";
   const addedCount = lines.filter((l) => l.type === "added").length;
   const removedCount = lines.filter((l) => l.type === "removed").length;
   const words = suggestedMarkdown.split(/\s+/).filter(Boolean).length;

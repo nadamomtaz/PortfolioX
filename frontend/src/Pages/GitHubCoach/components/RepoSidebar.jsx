@@ -14,16 +14,14 @@ const toneClass = {
   ok: "bg-accent/20 text-accent",
 };
 
-const VITALITY_ITEMS = [
-  { label: "Clear title & 1-line hook", sub: "Project purpose & overview", passed: true },
-  { label: "Tech stack breakdown", sub: "Core frameworks, DB & tooling", passed: true },
-  { label: "Quickstart instructions", sub: "Missing setup or run steps", passed: false },
-  { label: "Architecture & endpoints", sub: "No flow or usage examples", passed: false },
-  { label: "Live demo or preview", sub: "Recruiters bounce without proof", passed: false },
-];
-
-export default function RepoSidebar({ repos = [], activeId, onSelect, onSwitchRepo }) {
-  const passedCount = VITALITY_ITEMS.filter((item) => item.passed).length;
+export default function RepoSidebar({
+  repos = [],
+  vitality = [],
+  activeId,
+  onSelect,
+  onSwitchRepo,
+}) {
+  const passedCount = vitality.filter((item) => item.passed).length;
 
   return (
     <aside className="flex min-h-0 flex-col gap-4">
@@ -60,42 +58,42 @@ export default function RepoSidebar({ repos = [], activeId, onSelect, onSwitchRe
         })}
       </div>
 
-      {/* README Vitality */}
-      <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
-        <div className="flex items-center justify-between">
-          <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-content">
-            README Vitality
-          </h4>
-          <span className="font-mono text-xs font-semibold text-accent">
-            {passedCount}/{VITALITY_ITEMS.length} Passed
-          </span>
+      {vitality.length > 0 && (
+        <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
+          <div className="flex items-center justify-between">
+            <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-content">
+              README Vitality
+            </h4>
+            <span className="font-mono text-xs font-semibold text-accent">
+              {passedCount}/{vitality.length} Passed
+            </span>
+          </div>
+
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-main">
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${(passedCount / vitality.length) * 100}%` }}
+            />
+          </div>
+
+          <ul className="space-y-2.5 pt-1 text-xs">
+            {vitality.map((item) => (
+              <li key={item.key} className="flex items-start gap-2.5">
+                {item.passed ? (
+                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-primary" />
+                ) : (
+                  <XCircle size={15} className="mt-0.5 shrink-0 text-danger" />
+                )}
+                <div className="min-w-0">
+                  <p className="font-medium text-content">{item.label}</p>
+                  <p className="text-[11px] text-muted">{item.sub}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
+      )}
 
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-main">
-          <div
-            className="h-full rounded-full bg-primary transition-all"
-            style={{ width: `${(passedCount / VITALITY_ITEMS.length) * 100}%` }}
-          />
-        </div>
-
-        <ul className="space-y-2.5 pt-1 text-xs">
-          {VITALITY_ITEMS.map((item) => (
-            <li key={item.label} className="flex items-start gap-2.5">
-              {item.passed ? (
-                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-primary" />
-              ) : (
-                <XCircle size={15} className="mt-0.5 shrink-0 text-danger" />
-              )}
-              <div className="min-w-0">
-                <p className="font-medium text-content">{item.label}</p>
-                <p className="text-[11px] text-muted">{item.sub}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      {/* 10-Second Test */}
       <div className="mt-auto flex gap-4 rounded-2xl border border-line bg-card p-5">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-main text-accent">
           <Clock size={20} />

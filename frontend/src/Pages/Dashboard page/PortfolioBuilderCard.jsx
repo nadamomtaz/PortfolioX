@@ -45,7 +45,7 @@ export default function PortfolioBuilderCard({ data }) {
     <ToolCard
       icon={<LayoutIcon width={20} height={20} />}
       label="Portfolio Builder"
-      subtitle={`${data.version} Live Sync`}
+      subtitle={data.version ? `${data.version} Live Sync` : "No draft yet"}
       badge={
         <span className="flex items-center gap-2 whitespace-nowrap rounded-full bg-main px-4 py-2 font-mono text-xs font-semibold text-accent">
           <span className="h-2 w-2 rounded-full bg-accent" />
