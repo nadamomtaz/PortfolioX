@@ -15,6 +15,7 @@ const {
 } = require('../utils/portfolioProfile');
 
 const MAX_MESSAGE_CHARS = 1500;
+const MAX_SAVED_MESSAGES = 100;
 
 const cleanHistory = (history) =>
   (Array.isArray(history) ? history : [])
@@ -53,6 +54,7 @@ exports.sendPortfolioChat = async (req, res) => {
     }
 
     const next = sanitizeProfile(result.profile);
+    next.avatar = prev.avatar;
     next.projects = keepIds(next.projects, prev.projects);
     next.experience = keepIds(next.experience, prev.experience);
     next.education = keepIds(next.education, prev.education);
@@ -66,24 +68,40 @@ exports.sendPortfolioChat = async (req, res) => {
     }
     const changed = changedSections(prev, next);
     let version = null;
+    const reply = String(result.reply || '').trim() || 'Done.';
+    const followUp = String(result.followUp || '').trim() || null;
+    const applied = changed.length
+      ? `Applied to portfolio: ${changed.map((k) => SECTION_LABELS[k]).join(', ')}`
+      : null;
+
+    // الرسالة والرد بيتحفظوا دايمًا، والبروفايل بس لو اتغير
+    const portfolio = await Portfolio.findOneAndUpdate(
+      { user: req.user._id },
+      {
+        $push: {
+          chatMessages: {
+            $each: [
+              { role: 'user', text },
+              { role: 'ai', text: reply, applied, followUp },
+            ],
+            $slice: -MAX_SAVED_MESSAGES,
+          },
+        },
+        ...(changed.length ? { $set: { profile: next }, $inc: { revision: 1 } } : {}),
+      },
+      { new: true, upsert: true, runValidators: true }
+    );
 
     if (changed.length > 0) {
-      const portfolio = await Portfolio.findOneAndUpdate(
-        { user: req.user._id },
-        { $set: { profile: next }, $inc: { revision: 1 } },
-        { new: true, upsert: true, runValidators: true }
-      );
       version = `v1.${portfolio.revision}`;
       await logPortfolioActivity(req.user, next, portfolio.revision);
     }
 
     return res.status(200).json({
       success: true,
-      reply: String(result.reply || '').trim() || 'Done.',
-      applied: changed.length
-        ? `Applied to portfolio: ${changed.map((k) => SECTION_LABELS[k]).join(', ')}`
-        : null,
-      followUp: String(result.followUp || '').trim() || null,
+      reply,
+      applied,
+      followUp,
       profile: next,
       version,
     });

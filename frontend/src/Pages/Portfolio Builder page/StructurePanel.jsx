@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CodeIcon, GripIcon, InfoIcon, PlusIcon, SaveIcon, TrashIcon, XIcon } from "./builderIcons";
+import useDraft from "../../hooks/useDraft";
 
 const inputCls =
   "w-full rounded-lg border border-line bg-main px-3 py-2 text-sm text-content outline-none placeholder:text-muted focus:border-primary";
@@ -8,6 +9,7 @@ const SECTIONS = {
     title: "Projects", hint: "Reorder cards to change canvas layout", secondary: "link",
     fields: [
       { name: "title", label: "Project name" },
+      { name: "subtitle", label: "Tagline" },
       { name: "period", label: "Period", placeholder: "2024 — 2025" },
       { name: "link", label: "Repo / demo link", placeholder: "github.com/you/project" },
       { name: "description", label: "Description", multiline: true },
@@ -32,15 +34,20 @@ const SECTIONS = {
   },
 };
 
-function EntryForm({ fields, onAdd, onCancel }) {
+function EntryForm({ draftKey, fields, onAdd, onCancel }) {
   const empty = Object.fromEntries(fields.map((f) => [f.name, ""]));
-  const [v, setV] = useState(empty);
+  const [v, setV] = useDraft(draftKey, empty);
 
   const submit = (e) => {
     e.preventDefault();
     if (!v[fields[0].name].trim()) return;
     onAdd({ id: crypto.randomUUID(), ...v });
     setV(empty);
+  };
+
+  const cancel = () => {
+    setV(empty);
+    onCancel();
   };
 
   return (
@@ -59,14 +66,41 @@ function EntryForm({ fields, onAdd, onCancel }) {
       ))}
       <div className="flex gap-2 pt-1">
         <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:brightness-110">Add</button>
-        <button type="button" onClick={onCancel} className="rounded-lg border border-line px-4 py-2 text-sm text-muted hover:text-content">Cancel</button>
+        <button type="button" onClick={cancel} className="rounded-lg border border-line px-4 py-2 text-sm text-muted hover:text-content">Cancel</button>
+      </div>
+    </form>
+  );
+}
+
+function EditForm({ fields, item, onSave, onCancel }) {
+  const [v, setV] = useState(item);
+  const submit = (e) => {
+    e.preventDefault();
+    if (String(v[fields[0].name] ?? "").trim()) onSave(v);
+  };
+  return (
+    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-line bg-card p-5">
+      {fields.map((f) => {
+        const Field = f.multiline ? "textarea" : "input";
+        return (
+          <label key={f.name} className="block text-sm">
+            <span className="mb-1 block text-muted">{f.label}</span>
+            <Field rows={f.multiline ? 4 : undefined} value={v[f.name] ?? ""}
+              onChange={(e) => setV({ ...v, [f.name]: e.target.value })} className={inputCls} />
+          </label>
+        );
+      })}
+      <div className="flex gap-2 pt-1">
+        <button type="submit" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white">Save</button>
+        <button type="button" onClick={onCancel} className="rounded-lg border border-line px-4 py-2 text-sm text-muted">Cancel</button>
       </div>
     </form>
   );
 }
 
 function EntryList({ config, items, onChange }) {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useDraft(`${config.title}:adding`, false);
+  const [editingId, setEditingId] = useState(null);
   const [from, setFrom] = useState(null);
   const [over, setOver] = useState(null);
 
@@ -95,12 +129,20 @@ function EntryList({ config, items, onChange }) {
       </div>
 
       {adding && (
-        <EntryForm fields={config.fields} onCancel={() => setAdding(false)}
+        <EntryForm draftKey={`${config.title}:form`} fields={config.fields} onCancel={() => setAdding(false)}
           onAdd={(entry) => { onChange([...items, entry]); setAdding(false); }} />
       )}
 
       <ul className="space-y-3">
-        {items.map((it, i) => (
+        {items.map((it, i) => it.id === editingId ? (
+          <li key={it.id}>
+            <EditForm fields={config.fields} item={it} onCancel={() => setEditingId(null)}
+              onSave={(entry) => {
+                onChange(items.map((x) => (x.id === entry.id ? entry : x)));
+                setEditingId(null);
+              }} />
+          </li>
+        ) : (
           <li key={it.id} draggable
             onDragStart={() => setFrom(i)}
             onDragOver={(e) => { e.preventDefault(); setOver(i); }}
@@ -116,6 +158,10 @@ function EntryList({ config, items, onChange }) {
                 {[it[config.secondary], it.period].filter(Boolean).join(" · ")}
               </p>
             </div>
+            <button type="button" onClick={() => setEditingId(it.id)}
+              className="text-xs text-muted transition hover:text-primary">
+              Edit
+            </button>
             <button type="button" aria-label={`Delete ${it.title}`}
               onClick={() => onChange(items.filter((x) => x.id !== it.id))}
               className="text-muted transition hover:text-red-400">
@@ -130,7 +176,7 @@ function EntryList({ config, items, onChange }) {
 }
 
 function SkillsEditor({ skills, onChange }) {
-  const [value, setValue] = useState("");
+  const [value, setValue] = useDraft("skill", "");
   const add = (e) => {
     e.preventDefault();
     const s = value.trim();
@@ -178,6 +224,49 @@ function ContactEditor({ contact, onChange }) {
     </>
   );
 }
+async function toAvatar(file) {
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+function PhotoEditor({ avatar, github, onChange }) {
+  const handle = String(github || "").replace(/\/+$/, "").split("/").pop().replace("@", "");
+  const btn = "cursor-pointer rounded-lg border border-line bg-card px-3 py-2 text-sm hover:border-primary";
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (file) onChange(await toAvatar(file));
+  };
+
+  return (
+    <div className="flex items-center gap-4">
+      {avatar && <img src={avatar} alt="Profile" className="h-20 w-20 rounded-full object-cover" />}
+      <div className="flex flex-wrap gap-2">
+        <label className={btn}>
+          Upload photo
+          <input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
+        </label>
+        {handle && (
+          <button type="button" className={btn} onClick={() => onChange(`https://github.com/${handle}.png?size=256`)}>
+            Use GitHub photo
+          </button>
+        )}
+        {avatar && (
+          <button type="button" className={btn} onClick={() => onChange("")}>Remove</button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function AboutEditor({ profile, onChange }) {
   const fields = [
     ["name", "Full name"],
@@ -191,6 +280,8 @@ function AboutEditor({ profile, onChange }) {
         <h3 className="font-serif text-xl font-semibold">About</h3>
         <p className="mt-1 text-sm text-muted">The first thing visitors see</p>
       </div>
+      <PhotoEditor avatar={profile.avatar} github={profile.contact?.github}
+        onChange={(v) => onChange("avatar", v)} />
       {fields.map(([name, label]) => (
         <label key={name} className="block text-sm">
           <span className="mb-1 block text-muted">{label}</span>
@@ -262,7 +353,7 @@ export default function StructurePanel({
         {key === "skills" && <SkillsEditor skills={profile.skills} onChange={(v) => onProfileChange("skills", v)} />}
         {key === "contact" && <ContactEditor contact={profile.contact} onChange={(v) => onProfileChange("contact", v)} />}
         {SECTIONS[key] && (
-          <EntryList config={SECTIONS[key]} items={profile[key]} onChange={(v) => onProfileChange(key, v)} />
+          <EntryList key={key} config={SECTIONS[key]} items={profile[key]} onChange={(v) => onProfileChange(key, v)} />
         )}
 
         {key === "projects" && (

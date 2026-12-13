@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import DashboardNavbar from "../Dashboard page/DashboardNavbar";
 import { getMe } from "../GitHubCoach/api";
-import { emptyBuilder, timeNow, welcomeMessage, withDefaults } from "./builderData";
+import {
+  emptyBuilder,
+  timeNow,
+  toChatMessages,
+  toSourceChips,
+  welcomeMessage,
+  withDefaults,
+} from "./builderData";
 import {
   getPortfolio,
   importSources,
@@ -76,6 +83,8 @@ export default function PortfolioBuilder() {
         const loaded = withDefaults(portfolio?.profile);
         lastSavedJson.current = JSON.stringify(loaded);
         setProfile(loaded);
+        setMessages([welcomeMessage(), ...toChatMessages(portfolio?.chatMessages)]);
+        setSources(toSourceChips(portfolio?.sources));
         setVersion(`v1.${portfolio?.revision ?? 0}`);
         setPublishInfo({
           published: Boolean(portfolio?.published),
@@ -111,6 +120,23 @@ export default function PortfolioBuilder() {
 
     return () => clearTimeout(timer);
   }, [profile, loading]);
+
+  // لو المستخدم خرج من الصفحة قبل ما الـ autosave يشتغل، احفظ فورًا
+  useEffect(() => {
+    const flush = () => {
+      const json = JSON.stringify(profileRef.current);
+      if (json === lastSavedJson.current) return;
+      lastSavedJson.current = json;
+      savePortfolio(profileRef.current, { keepalive: true }).catch((e) =>
+        console.error("Autosave failed:", e)
+      );
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   const runRequest = async (userMsg, history) => {
     setPending(true);
@@ -242,22 +268,7 @@ export default function PortfolioBuilder() {
 
       setSources((prev) => {
         const byId = new Map(prev.map((s) => [s.id, s]));
-        if (res.sources?.github) {
-          byId.set("gh", {
-            id: "gh",
-            label: `github.com/${res.sources.github}`,
-            status: "Imported",
-            color: "bg-accent",
-          });
-        }
-        if (res.sources?.linkedin) {
-          byId.set("li", {
-            id: "li",
-            label: res.sources.linkedin,
-            status: "Parsed",
-            color: "bg-primary",
-          });
-        }
+        toSourceChips(res.sources).forEach((s) => byId.set(s.id, s));
         return [...byId.values()];
       });
 

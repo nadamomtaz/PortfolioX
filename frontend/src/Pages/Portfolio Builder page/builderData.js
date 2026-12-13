@@ -1,5 +1,24 @@
-export const timeNow = () =>
-  new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const timeNow = (date = new Date()) =>
+  date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+// الرسايل المحفوظة في الداتابيز -> شكل رسايل الشات
+export const toChatMessages = (saved) =>
+  (Array.isArray(saved) ? saved : []).map((m) => ({
+    id: crypto.randomUUID(),
+    role: m.role,
+    text: m.text,
+    applied: m.applied || undefined,
+    followUp: m.followUp || undefined,
+    time: timeNow(new Date(m.createdAt)),
+    attachments: [],
+    ...(m.role === "user" ? { status: "sent" } : {}),
+  }));
+
+export const toSourceChips = ({ github, linkedin } = {}) =>
+  [
+    github && { id: "gh", label: `github.com/${github}`, status: "Imported", color: "bg-accent" },
+    linkedin && { id: "li", label: linkedin, status: "Parsed", color: "bg-primary" },
+  ].filter(Boolean);
 
 export const emptyBuilder = {
   tabs: ["About", "Skills", "Projects", "Experience", "Education", "Contact"],
@@ -27,6 +46,7 @@ const withIds = (items) =>
 export const withDefaults = (profile) => {
   const p = profile && typeof profile === "object" ? profile : {};
   return {
+    avatar: p.avatar ?? "",
     name: p.name ?? "",
     title: p.title ?? "",
     headline: p.headline ?? "",

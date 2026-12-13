@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import useDraft from "../../hooks/useDraft";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export default function ImportDialog({ open, onClose, onImport, importing, error }) {
-  const [github, setGithub] = useState("");
+  const [github, setGithub] = useDraft("import-github", "");
   const [file, setFile] = useState(null);
   const [localError, setLocalError] = useState("");
   const fileRef = useRef(null);

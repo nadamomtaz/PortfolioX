@@ -1,4 +1,5 @@
 const { httpError } = require('./httpError');
+const { ghFetchCached, limitMessage } = require('./githubFetch');
 
 const GITHUB_API = 'https://api.github.com';
 const RAW = 'application/vnd.github.raw+json';
@@ -11,7 +12,7 @@ const clip = (text, max) =>
 const ghFetch = async (path, accept = 'application/vnd.github+json') => {
   let res;
   try {
-    res = await fetch(`${GITHUB_API}${path}`, {
+    res = await ghFetchCached(`${GITHUB_API}${path}`, {
       headers: {
         Accept: accept,
         'User-Agent': 'PortfolioX-GitHub-Coach',
@@ -26,10 +27,7 @@ const ghFetch = async (path, accept = 'application/vnd.github+json') => {
   }
 
   if (res.status === 403 || res.status === 429) {
-    throw httpError(
-      429,
-      'GitHub rate limit reached. Add a GITHUB_TOKEN to your .env file, or try again later.'
-    );
+  throw httpError(429, limitMessage(res));
   }
   return res;
 };
@@ -143,25 +141,29 @@ const fetchPortfolioSources = async (handle) => {
   if (!userRes.ok) throw httpError(502, 'Failed to read the GitHub profile.');
   const user = await userRes.json();
 
-  const reposRes = await ghFetch(
-    `/users/${enc(handle)}/repos?per_page=100&sort=pushed`
-  );
-  if (!reposRes.ok) {
-    throw httpError(502, 'Failed to read the GitHub repositories.');
+  const all = [];
+  for (let page = 1; page <= 3; page += 1) {
+    const res = await ghFetch(
+      `/users/${enc(handle)}/repos?per_page=100&page=${page}&sort=pushed`
+    );
+    if (!res.ok) throw httpError(502, 'Failed to read the GitHub repositories.');
+    const list = await res.json();
+    if (!Array.isArray(list)) break;
+    all.push(...list);
+    if (list.length < 100) break;
   }
-  const all = await reposRes.json();
 
-  const picked = (Array.isArray(all) ? all : [])
+  const picked = all
     .filter((r) => !r.fork && r.name.toLowerCase() !== handle.toLowerCase())
     .sort(
       (a, b) =>
         b.stargazers_count - a.stargazers_count ||
         new Date(b.pushed_at) - new Date(a.pushed_at)
     )
-    .slice(0, 6);
+    .slice(0, 100);
 
   const readmes = await Promise.all(
-    picked.map(async (r) =>
+    picked.slice(0, 6).map(async (r) =>
       clip(await readRaw(`/repos/${enc(handle)}/${enc(r.name)}/readme`), 1500)
     )
   );
@@ -176,6 +178,7 @@ const fetchPortfolioSources = async (handle) => {
     email: user.email || '',
     followers: user.followers || 0,
     publicRepos: user.public_repos || 0,
+    avatar: user.avatar_url || '',
     repos: picked.map((r, i) => ({
       name: r.name,
       description: r.description || '',
@@ -186,7 +189,7 @@ const fetchPortfolioSources = async (handle) => {
       url: r.html_url,
       created: r.created_at ? r.created_at.slice(0, 4) : '',
       pushed: r.pushed_at ? r.pushed_at.slice(0, 4) : '',
-      readme: readmes[i],
+      readme: readmes[i] || '',
     })),
   };
 };

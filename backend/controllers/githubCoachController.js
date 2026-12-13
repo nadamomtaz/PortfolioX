@@ -1,7 +1,7 @@
 const CoachReview = require('../models/CoachReview');
 const User = require('../models/User');
 const { logActivity } = require('../utils/activity');
-
+const { ghFetchCached, limitMessage } = require('../utils/githubFetch');
 const GITHUB_API = 'https://api.github.com';
 const HANDLE_REGEX = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 const MAX_REPOS_PER_REVIEW = 8;
@@ -80,10 +80,7 @@ const fetchPublicRepos = async (handle, limit = 300) => {
       throw httpError(404, `No GitHub user named "${handle}" was found.`);
     }
     if (res.status === 403 || res.status === 429) {
-      throw httpError(
-        429,
-        'GitHub rate limit reached. Add a GITHUB_TOKEN to your .env file, or try again later.'
-      );
+      throw httpError(429, limitMessage(res));
     }
     if (!res.ok) {
       throw httpError(502, 'Failed to fetch repositories from GitHub.');

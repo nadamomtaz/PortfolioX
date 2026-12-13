@@ -1,5 +1,17 @@
 const mongoose = require('mongoose');
 
+// رسالة واحدة في شات الـ Portfolio Builder
+const chatMessageSchema = new mongoose.Schema(
+  {
+    role: { type: String, enum: ['user', 'ai'], required: true },
+    text: { type: String, required: true },
+    applied: { type: String },
+    followUp: { type: String },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const portfolioSchema = new mongoose.Schema(
   {
     user: {
@@ -9,6 +21,7 @@ const portfolioSchema = new mongoose.Schema(
       unique: true,
     },
     profile: {
+      avatar: { type: String, default: '' },
       name: { type: String, default: '' },
       title: { type: String, default: '' },
       headline: { type: String, default: '' },
@@ -19,6 +32,12 @@ const portfolioSchema = new mongoose.Schema(
       experience: { type: Array, default: [] },
       education: { type: Array, default: [] },
       contact: { type: mongoose.Schema.Types.Mixed, default: {} },
+    },
+    chatMessages: { type: [chatMessageSchema], default: [] },
+    // المصادر اللي المستخدم استوردها
+    sources: {
+      github: { type: String, default: '' },
+      linkedin: { type: String, default: '' },
     },
     canvasCode: {
       type: String,

@@ -20,6 +20,7 @@ const arr = (v) => (Array.isArray(v) ? v : []);
 
 export default function PortfolioSite({ profile = {} }) {
   const p = {
+    avatar: profile.avatar || "",
     name: profile.name || "",
     title: profile.title || "",
     headline: profile.headline || "",
@@ -56,6 +57,7 @@ export default function PortfolioSite({ profile = {} }) {
   ].filter(Boolean);
 
   const isEmpty =
+    !p.avatar &&
     !p.name &&
     !p.title &&
     !p.headline &&
@@ -103,6 +105,10 @@ export default function PortfolioSite({ profile = {} }) {
 
           <div className="space-y-8 px-7 py-8">
             <div className="space-y-4">
+              {p.avatar && (
+                <img src={p.avatar} alt={displayName} className="h-24 w-24 rounded-full border border-slate-200 object-cover" />
+              )}
+
               {(p.title || p.availability) && (
                 <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider">
                   {p.title && (
@@ -159,7 +165,7 @@ export default function PortfolioSite({ profile = {} }) {
                       >
                         <div className="flex items-start gap-3.5">
                           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-purple-100 font-mono text-xs font-bold text-purple-700">
-                            0{idx + 1}
+                            {String(idx + 1).padStart(2, "0")}
                           </div>
                           <div className="min-w-0">
                             <h3 className="inline-flex items-center gap-1.5 font-serif text-base font-bold text-slate-900">

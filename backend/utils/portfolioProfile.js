@@ -8,7 +8,15 @@ const strings = (value, limit, max) => [
 ];
 const idOf = (item) => str(item?.id, 60) || crypto.randomUUID();
 
+const AVATAR_REGEX =
+  /^(https:\/\/avatars\.githubusercontent\.com\/[\w\-./?=&]+|https:\/\/github\.com\/[\w-]+\.png(\?size=\d+)?|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/;
+const avatarOf = (value) =>
+  typeof value === 'string' && value.length <= 300000 && AVATAR_REGEX.test(value)
+    ? value
+    : '';
+
 const SECTION_LABELS = {
+  avatar: 'Photo',
   name: 'Name',
   title: 'Title',
   headline: 'Headline',
@@ -27,13 +35,14 @@ const sanitizeProfile = (input) => {
   const contact = p.contact && typeof p.contact === 'object' ? p.contact : {};
 
   return {
+    avatar: avatarOf(p.avatar),
     name: str(p.name, 100),
     title: str(p.title, 100),
     headline: str(p.headline, 220),
     availability: str(p.availability, 100),
     bio: str(p.bio, 1200),
     skills: strings(p.skills, 40, 40),
-    projects: list(p.projects, 12)
+    projects: list(p.projects, 100)
       .map((x) => ({
         id: idOf(x),
         title: str(x?.title, 120),

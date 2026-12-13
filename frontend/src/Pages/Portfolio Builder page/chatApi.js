@@ -32,9 +32,10 @@ export const getPortfolio = async () => {
   return data.portfolio;
 };
 
-export const savePortfolio = (profile, { checkpoint = false } = {}) =>
+export const savePortfolio = (profile, { checkpoint = false, keepalive = false } = {}) =>
   request("/api/portfolio", {
     method: "PUT",
+    keepalive, // يخلي الطلب يكمل حتى لو الصفحة اتقفلت
     body: JSON.stringify({ profile, checkpoint }),
   });
 

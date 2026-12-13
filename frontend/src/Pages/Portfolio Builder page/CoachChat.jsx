@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpIcon, BotIcon, FileIcon, FolderIcon, LinkIcon, SlidersIcon, SparklesIcon, XIcon } from "./builderIcons";
 import AttachMenu from "./AttachMenu";
 import MessageBubble from "./MessageBubble";
+import useDraft from "../../hooks/useDraft";
 
 function PendingItem({ a, onRemove }) {
   const Icon = a.type === "folder" ? FolderIcon : a.type === "link" ? LinkIcon : FileIcon;
@@ -24,7 +25,7 @@ function PendingItem({ a, onRemove }) {
 }
 
 export default function CoachChat({ messages, pending, quickReplies, onSend, onRetry, onOpenSettings }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useDraft("chat", "");
   const [attachments, setAttachments] = useState([]);
   const endRef = useRef(null);
 
