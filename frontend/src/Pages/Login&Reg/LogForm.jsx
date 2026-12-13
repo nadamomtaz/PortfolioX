@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import SocialButtons from "./SocialButtons";
 import OrDivider from "./OrDivider";
 import FormField from "./FormField";
@@ -9,10 +9,11 @@ const API_BASE_URL = "http://localhost:5000";
 
 export default function LogForm() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(searchParams.get("error") || "");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {

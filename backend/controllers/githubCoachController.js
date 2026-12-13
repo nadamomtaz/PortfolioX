@@ -61,28 +61,44 @@ const parseHandle = (raw) => {
 const resolveHandle = (req, source, url) =>
   source === 'link' ? parseHandle(url) : parseHandle(req.user.githubUsername);
 
-const fetchPublicRepos = async (handle, limit) => {
-  const res = await fetch(
-    `${GITHUB_API}/users/${encodeURIComponent(handle)}/repos?per_page=100&sort=updated`,
-    { headers: ghHeaders() }
-  );
+const MAX_GITHUB_PAGES = 3; // 3 صفحات × 100 = لحد 300 ريبو
+const DEFAULT_PAGE_SIZE = 6;
 
-  if (res.status === 404) {
-    throw httpError(404, `GitHub user "${handle}" was not found.`);
-  }
-  if (res.status === 403 || res.status === 429) {
-    throw httpError(
-      429,
-      'GitHub rate limit reached. Add a GITHUB_TOKEN to your .env file, or try again later.'
+const pushedTime = (repo) =>
+  new Date(repo.pushed_at || repo.updated_at || repo.created_at || 0).getTime();
+
+const fetchPublicRepos = async (handle, limit = 300) => {
+  const all = [];
+
+  for (let page = 1; page <= MAX_GITHUB_PAGES; page += 1) {
+    const res = await fetch(
+      `${GITHUB_API}/users/${encodeURIComponent(handle)}/repos?per_page=100&page=${page}&sort=pushed&direction=desc`,
+      { headers: ghHeaders() }
     );
-  }
-  if (!res.ok) {
-    throw httpError(502, 'Failed to fetch repositories from GitHub.');
+
+    if (res.status === 404) {
+      throw httpError(404, `No GitHub user named "${handle}" was found.`);
+    }
+    if (res.status === 403 || res.status === 429) {
+      throw httpError(
+        429,
+        'GitHub rate limit reached. Add a GITHUB_TOKEN to your .env file, or try again later.'
+      );
+    }
+    if (!res.ok) {
+      throw httpError(502, 'Failed to fetch repositories from GitHub.');
+    }
+
+    const list = await res.json();
+    if (!Array.isArray(list)) break;
+    all.push(...list);
+    if (list.length < 100) break;
   }
 
-  const list = await res.json();
-  return (Array.isArray(list) ? list : [])
+  // من الأحدث للأقدم (آخر push)
+  return all
     .filter((repo) => !repo.fork)
+    .sort((a, b) => pushedTime(b) - pushedTime(a))
     .slice(0, limit);
 };
 
@@ -118,6 +134,7 @@ const toRepoDto = (repo, readmeStatus, index) => {
     language,
     languageColor: LANGUAGE_COLORS[language] || '#8b5cf6',
     readmeStatus,
+    pushedAt: repo.pushed_at || repo.updated_at || null,
     hasDescription: Boolean(repo.description && repo.description.trim()),
     selectedByDefault: index < 2,
   };
@@ -264,5 +281,38 @@ exports.startReview = async (req, res) => {
       await User.updateOne({ _id: req.user._id }, { $inc: { credits: 1 } }).catch(() => {});
     }
     return sendError(res, error, 'Failed to start repository review.');
+  }
+};
+// ---------- اختيارات المستخدم المحفوظة ----------
+
+const sanitizePrefs = (body = {}) => ({
+  source: body.source === 'link' ? 'link' : 'connected',
+  githubInput: String(body.githubInput || '').trim().slice(0, 200),
+  selectedRepoIds: (Array.isArray(body.selectedRepoIds) ? body.selectedRepoIds : [])
+    .map(String)
+    .filter((id) => /^\d{1,20}$/.test(id))
+    .slice(0, MAX_REPOS_PER_REVIEW),
+});
+
+exports.getPrefs = async (req, res) => {
+  const prefs = req.user.coachPrefs || {};
+  return res.json({
+    success: true,
+    source: prefs.source || '',
+    githubInput: prefs.githubInput || '',
+    selectedRepoIds: prefs.selectedRepoIds || [],
+    connectedHandle: parseHandle(req.user.githubUsername),
+  });
+};
+
+exports.savePrefs = async (req, res) => {
+  try {
+    await User.updateOne(
+      { _id: req.user._id },
+      { $set: { coachPrefs: sanitizePrefs(req.body) } }
+    );
+    return res.json({ success: true });
+  } catch (error) {
+    return sendError(res, error, 'Could not save your GitHub Coach choices.');
   }
 };

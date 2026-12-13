@@ -5,6 +5,8 @@ const { protect } = require('../middleware/authMiddleware');
 const {
   getRepos,
   startReview,
+  getPrefs,
+  savePrefs,
 } = require('../controllers/githubCoachController');
 const {
   getReview,
@@ -27,6 +29,8 @@ const messageLimiter = rateLimit({
 router.use(protect);
 
 router.get('/repos', getRepos);
+router.get('/prefs', getPrefs);
+router.put('/prefs', savePrefs);
 router.post('/review', startReview);
 
 router.get('/reviews/:reviewId', getReview);

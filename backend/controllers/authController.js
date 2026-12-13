@@ -183,7 +183,13 @@ const login = async (req, res) => {
     const user = await User.findOne({
       email: email.toLowerCase().trim(),
     }).select('+password');
-
+    if (user && !user.password) {
+  return fail(
+    res,
+    400,
+    'This account uses Google or GitHub login. Please use that button.'
+  );
+    }
     const isMatch = user && (await bcrypt.compare(password, user.password));
     if (!isMatch) return fail(res, 401, 'Invalid email or password');
 

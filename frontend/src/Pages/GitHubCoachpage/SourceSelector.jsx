@@ -20,13 +20,16 @@ const cardClass = (active) =>
 export default function SourceSelector({
   mode,
   onModeChange,
-  handle,
+  connectedHandle = "",
   repoCount = 0,
   url,
   onUrlChange,
   onLoad,
   loading,
+  linkError = "",
 }) {
+  const hasConnected = Boolean(connectedHandle);
+
   return (
     <section className="rounded-2xl border border-line bg-card p-6 sm:p-8">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
@@ -37,14 +40,17 @@ export default function SourceSelector({
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        {}
+        {/* الحساب المربوط (متاح بس لو دخل بـ GitHub) */}
         <label
-          className={`${cardClass(mode === "connected")} flex cursor-pointer items-start gap-4`}
+          className={`${cardClass(mode === "connected")} flex items-start gap-4 ${
+            hasConnected ? "cursor-pointer" : "cursor-not-allowed opacity-60"
+          }`}
         >
           <input
             type="radio"
             name="source"
             className="sr-only"
+            disabled={!hasConnected}
             checked={mode === "connected"}
             onChange={() => onModeChange("connected")}
           />
@@ -54,22 +60,28 @@ export default function SourceSelector({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="font-medium text-content">Use connected account</p>
-              <span className="rounded-md bg-primary/20 px-2 py-0.5 font-mono text-xs text-primary">
-                @{handle || "account"}
-              </span>
+              {hasConnected && (
+                <span className="rounded-md bg-primary/20 px-2 py-0.5 font-mono text-xs text-primary">
+                  @{connectedHandle}
+                </span>
+              )}
             </div>
 
-            <p className="mt-1.5 text-xs text-muted">
-              OAuth verified • {repoCount} public repositories found • Profile README detected
-            </p>
-
-            <p className="mt-2 text-[11px] text-muted/80">
-              ● Synchronized just now  •  Rate Limit: 4,920/5,000
-            </p>
+            {hasConnected ? (
+              <p className="mt-1.5 text-xs text-muted">
+                {mode === "connected" && repoCount > 0
+                  ? `${repoCount} public repositories found (forks hidden)`
+                  : "Your public repositories, newest first."}
+              </p>
+            ) : (
+              <p className="mt-1.5 text-xs text-muted">
+                Not connected. Log in with GitHub to use this option.
+              </p>
+            )}
           </div>
         </label>
 
-        {}
+        {/* أي username أو لينك */}
         <div
           className={cardClass(mode === "link")}
           onClick={() => onModeChange("link")}
@@ -84,12 +96,12 @@ export default function SourceSelector({
             />
             <Radio checked={mode === "link"} />
             <span className="font-medium text-content">
-              Or inspect any public GitHub profile/repo
+              Or inspect any public GitHub profile
             </span>
           </label>
 
           <p className="mt-1.5 pl-9 text-xs text-muted">
-            Audit external candidates, peer profiles, or specific forks without signing in.
+            Type a username or paste a profile link. Audit your own work, peers, or candidates.
           </p>
 
           <form
@@ -100,12 +112,17 @@ export default function SourceSelector({
             }}
           >
             <input
-              type="url"
+              type="text"
               value={url}
               onChange={(e) => onUrlChange(e.target.value)}
               onFocus={() => onModeChange("link")}
-              placeholder="https://github.com/username-or-org"
-              className="min-w-0 flex-1 rounded-xl border border-line bg-main px-4 py-2.5 font-mono text-sm text-content outline-none placeholder:text-muted focus:border-primary"
+              placeholder="username  or  https://github.com/username"
+              autoComplete="off"
+              spellCheck={false}
+              aria-invalid={Boolean(linkError)}
+              className={`min-w-0 flex-1 rounded-xl border bg-main px-4 py-2.5 font-mono text-sm text-content outline-none placeholder:text-muted focus:border-primary ${
+                linkError ? "border-red-400/70" : "border-line"
+              }`}
             />
             <button
               type="submit"
@@ -115,6 +132,12 @@ export default function SourceSelector({
               {loading && mode === "link" ? "Fetching..." : "Fetch"}
             </button>
           </form>
+
+          {linkError && (
+            <p role="alert" className="mt-2 text-xs text-red-400">
+              {linkError}
+            </p>
+          )}
         </div>
       </div>
     </section>

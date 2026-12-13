@@ -1,9 +1,20 @@
 import { GithubIcon, GoogleIcon } from "./icons";
 
+const API_BASE_URL =
+  (import.meta.env.VITE_API_URL || "").trim() || "http://localhost:5000";
+
+const goTo = (provider) => () => {
+  window.location.href = `${API_BASE_URL}/api/auth/${provider}`;
+};
+
 const base =
   "flex items-center justify-center gap-2 border border-line bg-card px-4 py-3 text-xs font-medium text-content transition hover:border-primary";
 
-export default function SocialButtons({ variant = "row", onGithub, onGoogle }) {
+export default function SocialButtons({
+  variant = "row",
+  onGithub = goTo("github"),
+  onGoogle = goTo("google"),
+}) {
   const stack = variant === "stack";
   const shape = stack ? "rounded-full" : "rounded-xl";
 

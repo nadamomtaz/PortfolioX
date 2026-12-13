@@ -9,7 +9,7 @@ import GitHubCoachPage from "./Pages/GitHubCoachpage/GitHubCoachPage";
 import GitHubCoach from "./Pages/GitHubCoach/GitHubCoach";
 import PublicPortfolio from "./Pages/PublicPortfolio/PublicPortfolio";
 import ComingSoon from "./Pages/ComingSoon";
-
+import AuthCallback from "./Pages/AuthCallback";
 export default function App() {
   return (
     <Routes>
@@ -17,6 +17,7 @@ export default function App() {
       <Route path="/login" element={<Log />} />
       <Route path="/register" element={<Reg />} />
       <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/auth/callback" element={<AuthCallback />} />
       <Route path="/dashboard" element={<Dashboard />} />
       <Route path="/portfolio-builder" element={<PortfolioBuilder />} />
       <Route path="/github-coach" element={<GitHubCoachPage />} />

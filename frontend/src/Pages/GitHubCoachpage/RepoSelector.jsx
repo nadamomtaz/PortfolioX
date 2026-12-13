@@ -2,10 +2,14 @@ import RepoRow from "./RepoRow";
 
 export default function RepoSelector({
   repos = [],
+  total = 0,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
+  hiddenSelected = 0,
   selected = new Set(),
   onToggle,
   onSelectBest,
-  onLoadSample,
   onSubmit,
   loading,
   submitting,
@@ -13,6 +17,7 @@ export default function RepoSelector({
   waitingForLink,
 }) {
   const count = selected?.size || 0;
+  const left = Math.max(total - repos.length, 0);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-card">
@@ -32,23 +37,13 @@ export default function RepoSelector({
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          {onSelectBest && (
+          {onSelectBest && repos.length > 0 && (
             <button
               type="button"
               onClick={onSelectBest}
               className="rounded-xl border border-line bg-main/60 px-3.5 py-2 text-xs font-medium text-content transition hover:border-primary/60"
             >
-              Select Best Matches
-            </button>
-          )}
-
-          {onLoadSample && (
-            <button
-              type="button"
-              onClick={onLoadSample}
-              className="rounded-xl border border-line bg-main/60 px-3.5 py-2 text-xs font-medium text-muted transition hover:text-content"
-            >
-              Sample Data Loaded
+              Select 3 Newest
             </button>
           )}
         </div>
@@ -86,41 +81,61 @@ export default function RepoSelector({
         </div>
       </div>
 
-      {/* الحالات: انتظار لينك / تحميل / فاضي / ريبوهات */}
-      {waitingForLink ? (
-        <p className="border-t border-line px-6 sm:px-8 py-8 text-sm text-muted">
-          Paste a GitHub link and press Fetch to see the repositories.
-        </p>
-      ) : loading ? (
+      {/* الحالات: تحميل / انتظار username / فاضي / ريبوهات */}
+      {loading ? (
         <ul className="divide-y divide-line border-t border-line">
           {[0, 1, 2, 3].map((i) => (
-            <li
-              key={i}
-              className="h-[72px] animate-pulse bg-content/5"
-            />
+            <li key={i} className="h-[72px] animate-pulse bg-content/5" />
           ))}
         </ul>
+      ) : waitingForLink ? (
+        <p className="border-t border-line px-6 sm:px-8 py-8 text-sm text-muted">
+          Enter a GitHub username (or profile link) and press Fetch to see the repositories.
+        </p>
       ) : repos.length === 0 ? (
         <p className="border-t border-line px-6 sm:px-8 py-8 text-sm text-muted">
           No public repositories found.
         </p>
       ) : (
-        repos.map((repo) => (
-          <RepoRow
-            key={repo.id}
-            repo={repo}
-            checked={selected.has(repo.id)}
-            onToggle={onToggle}
-          />
-        ))
+        <>
+          <p className="border-t border-line px-6 sm:px-8 py-2.5 text-xs text-muted">
+            Showing {repos.length} of {total} repositories · newest first
+          </p>
+
+          {repos.map((repo) => (
+            <RepoRow
+              key={repo.id}
+              repo={repo}
+              checked={selected.has(repo.id)}
+              onToggle={onToggle}
+            />
+          ))}
+
+          {hasMore && (
+            <div className="border-t border-line px-6 sm:px-8 py-4 text-center">
+              <button
+                type="button"
+                onClick={onLoadMore}
+                disabled={loadingMore}
+                className="rounded-xl border border-line bg-main/60 px-5 py-2.5 text-sm font-medium text-content transition hover:border-primary/60 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loadingMore ? "Loading..." : `Show more repositories (${left} left)`}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
-      {}
       <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line bg-main/30 px-6 sm:px-8 py-5">
         <div>
           <p className="font-medium text-sm sm:text-base text-content">
             Profile + {count} {count === 1 ? "repository" : "repositories"} selected
           </p>
+          {hiddenSelected > 0 && (
+            <p className="mt-0.5 text-xs text-muted">
+              {hiddenSelected} selected {hiddenSelected === 1 ? "repo is" : "repos are"} further down. Press "Show more" to see {hiddenSelected === 1 ? "it" : "them"}.
+            </p>
+          )}
           <p className="mt-0.5 text-xs text-muted">
             Estimated audit turnaround: ~18 seconds
           </p>

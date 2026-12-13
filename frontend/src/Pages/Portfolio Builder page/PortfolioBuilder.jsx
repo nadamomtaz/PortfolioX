@@ -349,17 +349,16 @@ export default function PortfolioBuilder() {
 
   return (
     <div className="flex h-screen flex-col bg-main font-serif text-content">
-      <DashboardNavbar
-        fluid
-        user={user}
-        credits={user.credits}
-       onDownload={handleExport}
-        onPublish={() => {
-          setPublishError("");
-          setShowPublish(true);
-        }}
-        onProfileClick={() => {}}
-      />
+      
+      
+        <DashboardNavbar
+  fluid
+  onDownload={handleExport}
+  onPublish={() => {
+    setPublishError("");
+    setShowPublish(true);
+  }}
+/>
 
       <BuilderTopBar
         sources={sources}

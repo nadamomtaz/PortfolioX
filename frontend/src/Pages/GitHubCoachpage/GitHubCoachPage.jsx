@@ -119,41 +119,39 @@ export default function GitHubCoachPage() {
     <div className="relative min-h-screen overflow-x-hidden bg-main font-sans text-content">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-primary/10 to-transparent" />
 
-      <DashboardNavbar
-        user={user || { name: "Account", handle: activeHandle }}
-        credits={DEFAULT_CREDITS}
-        onDownload={() => {}}
-        onPublish={() => {}}
-        onProfileClick={() => {}}
-      />
+     <DashboardNavbar onDownload={() => {}} onPublish={() => {}} />
 
       <main className="relative mx-auto max-w-7xl space-y-8 px-6 pb-16 pt-12">
         <CoachHeader step={coach.step} />
 
-        <SourceSelector
+         <SourceSelector
           mode={coach.mode}
           onModeChange={coach.setMode}
-          handle={activeHandle}
-          repoCount={coach.repos.length}
+          connectedHandle={coach.connectedHandle}
+          repoCount={coach.total}
           url={coach.url}
           onUrlChange={coach.setUrl}
           onLoad={coach.loadFromLink}
           loading={coach.loading}
+          linkError={coach.linkError}
         />
 
         <RepoSelector
           repos={coach.repos}
+          total={coach.total}
+          hasMore={coach.hasMore}
+          loadingMore={coach.loadingMore}
+          onLoadMore={coach.loadMore}
+          hiddenSelected={coach.hiddenSelected}
           selected={coach.selected}
           onToggle={coach.toggleRepo}
           onSelectBest={coach.selectBestMatches}
-          onLoadSample={coach.loadSampleData}
           onSubmit={coach.submit}
           loading={coach.loading}
           submitting={coach.submitting}
           error={coach.error}
           waitingForLink={coach.mode === "link" && !coach.loaded}
         />
-
         <section className="grid gap-4 md:grid-cols-3">
           {AUDIT_HIGHLIGHTS.map((item) => (
             <div

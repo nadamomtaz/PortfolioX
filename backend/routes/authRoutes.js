@@ -8,6 +8,12 @@ const {
   login,
   getMe,
 } = require('../controllers/authController');
+const {
+  googleStart,
+  googleCallback,
+  githubStart,
+  githubCallback,
+} = require('../controllers/socialAuthController');
 const { protect } = require('../middleware/authMiddleware');
 
 const authLimiter = rateLimit({
@@ -23,5 +29,10 @@ router.post('/verify-email', authLimiter, verifyEmail);
 router.post('/resend-otp', authLimiter, resendOtp);
 router.post('/login', authLimiter, login);
 router.get('/me', protect, getMe);
+
+router.get('/google', authLimiter, googleStart);
+router.get('/google/callback', authLimiter, googleCallback);
+router.get('/github', authLimiter, githubStart);
+router.get('/github/callback', authLimiter, githubCallback);
 
 module.exports = router;

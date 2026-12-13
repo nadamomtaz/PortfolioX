@@ -21,16 +21,29 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
+      // مطلوب بس لو الحساب مش جاي من Google/GitHub
+      required: [
+        function () {
+          return !this.googleId && !this.githubId;
+        },
+        'Password is required',
+      ],
       select: false,
     },
+    googleId: { type: String, unique: true, sparse: true },
+    githubId: { type: String, unique: true, sparse: true },
     isVerified: { type: Boolean, default: false },
 
     otpCode: { type: String },
     otpExpires: { type: Date },
     otpAttempts: { type: Number, default: 0 },
     otpLastSentAt: { type: Date },
-
+        // اختيارات صفحة GitHub Coach (المصدر، اللينك، الريبوهات المختارة)
+    coachPrefs: {
+      source: { type: String, enum: ['connected', 'link'] },
+      githubInput: { type: String, default: '' },
+      selectedRepoIds: { type: [String], default: [] },
+    },
     avatar: { type: String, default: '' },
     githubUsername: { type: String, default: '' },
     credits: { type: Number, default: 5 },
