@@ -1,6 +1,7 @@
 const { httpError } = require('./httpError');
 
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+const FALLBACK_MODEL = 'gemini-3.5-flash-lite';
 
 const callGemini = async ({ system, contents, schema, temperature = 0.4 }) => {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -13,9 +14,8 @@ const callGemini = async ({ system, contents, schema, temperature = 0.4 }) => {
     );
   }
 
-  let res;
-  try {
-    res = await fetch(`${GEMINI_URL}/${encodeURIComponent(model)}:generateContent`, {
+  const send = (name) =>
+    fetch(`${GEMINI_URL}/${encodeURIComponent(name)}:generateContent`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -32,6 +32,12 @@ const callGemini = async ({ system, contents, schema, temperature = 0.4 }) => {
       }),
       signal: AbortSignal.timeout(90000),
     });
+
+  let res;
+  try {
+    res = await send(model);
+    // لو الموديل الأساسي عليه ضغط، نجرب الاحتياطي
+    if (res.status === 503) res = await send(FALLBACK_MODEL);
   } catch {
     throw httpError(504, 'The AI took too long to respond. Please try again.');
   }

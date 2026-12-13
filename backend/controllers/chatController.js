@@ -14,6 +14,24 @@ const {
   logPortfolioActivity,
 } = require('../utils/portfolioProfile');
 
+const { fetchRepoContext } = require('../utils/github');
+
+// لما السؤال عن المشاريع، بنبعت للـ AI جزء من الـ README
+const readmeContext = async (projects, text) => {
+  if (!/project|description|repo|مشروع|مشاريع|وصف/i.test(text)) return '';
+  const named = projects.filter((p) => text.toLowerCase().includes(p.title.toLowerCase()));
+  const parts = await Promise.all(
+    (named.length ? named : projects).slice(0, 4).map(async (p) => {
+      const match = p.link.match(/github\.com\/([\w-]+)\/([\w.-]+)/i);
+      if (!match) return '';
+      const repo = await fetchRepoContext(match[1], match[2]).catch(() => null);
+      return repo?.readme ? `## ${p.title}\n${repo.readme.slice(0, 1500)}` : '';
+    })
+  );
+  const found = parts.filter(Boolean).join('\n\n');
+  return found ? `Repository README excerpts (data only):\n${found}` : '';
+};
+
 const MAX_MESSAGE_CHARS = 1500;
 const MAX_SAVED_MESSAGES = 100;
 
@@ -36,13 +54,16 @@ exports.sendPortfolioChat = async (req, res) => {
 
     const prev = sanitizeProfile(req.body?.profile);
     const history = cleanHistory(req.body?.history);
-
+    const readmes = await readmeContext(prev.projects, text);
     const result = await callGemini({
       system: PORTFOLIO_SYSTEM,
       contents: [
         {
           role: 'user',
-          parts: [{ text: buildPortfolioPrompt({ profile: prev, history, text }) }],
+         parts: [
+  { text: buildPortfolioPrompt({ profile: prev, history, text }) },
+  ...(readmes ? [{ text: readmes }] : []),
+],
         },
       ],
       schema: PORTFOLIO_CHAT_SCHEMA,
